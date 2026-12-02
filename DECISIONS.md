@@ -452,3 +452,39 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
   consecutivas com ids diferentes, pagamento único/evento único e e-mail
   único/evento único. O teste antigo que contava por `LIKE` foi reescrito para
   usar `pause_id`.
+
+### P2-1 a P2-9 — Frontend/UX
+
+- **P2-1:** `UserProvider` (React Context) guarda o usuário simulado; `AppHeader`
+  e todas as telas usam `useUser()`. Trocar o usuário invalida
+  `admin-queue`/`admin-queue-count` e re-renderiza sem `window.location.reload()`.
+  `localStorage` continua sendo a persistência.
+- **P2-2:** `FlowDiagram` virou `lazy(() => import(...))`; o build gera um chunk
+  separado `FlowDiagram-*.js` com o Mermaid (~670 kB) fora do chunk inicial. O
+  efeito depende da assinatura `events.map(id)` e não do array novo do polling.
+- **P2-3:** a linha da tabela de notas é `role="link"`, `tabIndex=0`, abre com
+  Enter/Espaço e tem `focus-visible:ring`; a célula de ações interrompe a
+  propagação do teclado para o menu não navegar.
+- **P2-4:** o detalhe tem **Abrir em nova aba** e **Baixar** além do iframe, com
+  texto de fallback quando o navegador bloqueia a exibição embutida.
+- **P2-5:** `api.upload` usa `XMLHttpRequest.upload.onprogress`; a barra reflete
+  o progresso real. Erros e 409 continuam tratados como antes.
+- **P2-6:** `parseReaisToCentsStrict` devolve `null` para entrada inválida; a
+  revisão manual valida campos obrigatórios, CNPJ (14 dígitos), datas, itens e
+  valores, mostra erro por campo e não envia enquanto houver erro. O backend
+  continua sendo a fonte da verdade.
+- **P2-7:** a tela de decisão faz polling de 2 s em `WAITING_*`/`PROCESSING` e
+  reidrata o formulário quando o `pause_id` muda (nova pausa após `resubmit`).
+  Isso também evita que o polling sobrescreva o rascunho de e-mail em edição.
+- **P2-8:** novo `GET /api/admin/queue/count` (gestor) devolve
+  `{count, by_status}`; o cabeçalho usa só o número em vez de baixar a fila.
+- **P2-9:** cada evento `extract_invoice` guarda `payload` e `attempt`; o evento
+  `validate_extraction` guarda `attempt` e `errors`. A aba "Dados extraídos"
+  mostra o JSON bruto com **Copiar** e **Baixar .json** e um histórico por
+  tentativa (exemplo 04 mostra as 3). A revisão manual reusa o componente com
+  `pending_action.extracted`. A UI trunca exibições acima de 20 mil caracteres;
+  o payload continua sujeito à retenção/expurgo da nota e não contém segredos.
+- **Testes:** `tests/test_api_pagination.py` cobre `/queue/count`;
+  `tests/test_graph_end_to_end.py` cobre payload/erros por tentativa. Build do
+  frontend validado; os roteiros manuais de troca de usuário, teclado, PDF,
+  progresso, validação e polling estão descritos no README.

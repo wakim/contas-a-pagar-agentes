@@ -33,9 +33,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { StatusBadge } from "@/components/StatusBadge";
 import { UploadDropzone } from "@/components/UploadDropzone";
+import { useUser } from "@/components/UserProvider";
 import { api, type InvoiceListItem } from "@/lib/api";
 import { formatBRL, formatDateTime, isRunning } from "@/lib/format";
-import { readUser } from "@/lib/user";
 
 export const Route = createFileRoute("/")({ ssr: false, component: InvoicesPage });
 
@@ -54,7 +54,7 @@ const STATUS_OPTIONS = [
 
 function InvoicesPage() {
   const [filter, setFilter] = useState("all");
-  const [user] = useState(() => readUser());
+  const { user } = useUser();
   const [pendingDelete, setPendingDelete] = useState<InvoiceListItem | null>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -156,13 +156,25 @@ function InvoicesPage() {
                 {query.data.map((invoice) => (
                   <TableRow
                     key={invoice.id}
-                    className="cursor-pointer"
+                    role="link"
+                    tabIndex={0}
+                    aria-label={`Abrir nota ${invoice.original_filename ?? invoice.id}`}
+                    className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     onClick={() =>
                       void navigate({
                         to: "/notas/$invoiceId",
                         params: { invoiceId: invoice.id },
                       })
                     }
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        void navigate({
+                          to: "/notas/$invoiceId",
+                          params: { invoiceId: invoice.id },
+                        });
+                      }
+                    }}
                   >
                     <TableCell className="font-medium">{invoice.original_filename}</TableCell>
                     <TableCell>{invoice.supplier_name ?? "—"}</TableCell>
@@ -174,7 +186,10 @@ function InvoicesPage() {
                     <TableCell className="text-sm text-muted-foreground">
                       {formatDateTime(invoice.created_at)}
                     </TableCell>
-                    <TableCell onClick={(event) => event.stopPropagation()}>
+                    <TableCell
+                      onClick={(event) => event.stopPropagation()}
+                      onKeyDown={(event) => event.stopPropagation()}
+                    >
                       {user.role === "manager" && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>

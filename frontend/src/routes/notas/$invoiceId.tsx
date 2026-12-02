@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, Gavel, RotateCcw, Trash2 } from "lucide-react";
+import { Download, ExternalLink, FileText, Gavel, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,10 +22,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Timeline } from "@/components/Timeline";
-import { FlowDiagram } from "@/components/FlowDiagram";
+import { RawPayload } from "@/components/RawPayload";
+import { useUser } from "@/components/UserProvider";
 import { api, invoiceFileUrl, type PurchaseOrderItem } from "@/lib/api";
 import { formatBRL, formatCNPJ, isRunning, isWaiting } from "@/lib/format";
-import { readUser } from "@/lib/user";
+
+// Mermaid só carrega quando a aba Fluxo é aberta (fora do chunk inicial).
+const FlowDiagram = lazy(() => import("@/components/FlowDiagram"));
 
 export const Route = createFileRoute("/notas/$invoiceId")({
   ssr: false,
@@ -41,7 +44,7 @@ interface ExtractedItem {
 
 function InvoiceDetailPage() {
   const { invoiceId } = Route.useParams();
-  const [user] = useState(() => readUser());
+  const { user } = useUser();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -92,6 +95,31 @@ function InvoiceDetailPage() {
   const items = (extracted.items ?? []) as ExtractedItem[];
   const poItems: PurchaseOrderItem[] = invoice.purchase_order?.items ?? [];
   const total = Number(extracted.total_cents ?? 0);
+
+  // Histórico por tentativa: o evento extract guarda o payload e o validate
+  // correspondente guarda os erros daquela tentativa.
+  const extractionHistory = invoice.events
+    .filter(
+      (event) =>
+        event.node === "extract_invoice" &&
+        event.data &&
+        event.data.payload !== undefined,
+    )
+    .map((event) => {
+      const attempt = Number(event.data?.attempt ?? 0);
+      const validation = invoice.events.find(
+        (candidate) =>
+          candidate.node === "validate_extraction" &&
+          Number(candidate.data?.attempt ?? -1) === attempt,
+      );
+      return {
+        attempt,
+        payload: event.data?.payload,
+        errors: (validation?.data?.errors as string[] | undefined) ?? [],
+        createdAt: event.created_at,
+      };
+    })
+    .sort((a, b) => a.attempt - b.attempt);
 
   return (
     <div className="space-y-6">
@@ -167,11 +195,28 @@ function InvoiceDetailPage() {
             <CardTitle className="text-base">PDF original</CardTitle>
           </CardHeader>
           <CardContent>
+            <div className="mb-2 flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" asChild>
+                <a href={invoiceFileUrl(invoice.id)} target="_blank" rel="noreferrer">
+                  <ExternalLink className="size-4" /> Abrir em nova aba
+                </a>
+              </Button>
+              <Button variant="outline" size="sm" asChild>
+                <a href={invoiceFileUrl(invoice.id)} download>
+                  <Download className="size-4" /> Baixar
+                </a>
+              </Button>
+            </div>
             <iframe
               title="PDF da nota"
               src={invoiceFileUrl(invoice.id)}
               className="h-[600px] w-full rounded border"
             />
+            <p className="pt-2 text-xs text-muted-foreground">
+              O PDF não aparece? Use <strong>Abrir em nova aba</strong> ou{" "}
+              <strong>Baixar</strong>; alguns navegadores bloqueiam a exibição
+              embutida de arquivos.
+            </p>
           </CardContent>
         </Card>
 
@@ -264,6 +309,11 @@ function InvoiceDetailPage() {
                 </CardContent>
               </Card>
             )}
+            <RawPayload
+              data={invoice.extracted_data}
+              attempts={extractionHistory}
+              title="Payload bruto da extração"
+            />
           </TabsContent>
 
           <TabsContent value="conferencia" className="space-y-3 pt-4">
@@ -353,7 +403,9 @@ function InvoiceDetailPage() {
                   </Alert>
                 )}
                 {graphQuery.data && (
-                  <FlowDiagram code={graphQuery.data.mermaid} events={invoice.events} />
+                  <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+                    <FlowDiagram code={graphQuery.data.mermaid} events={invoice.events} />
+                  </Suspense>
                 )}
               </CardContent>
             </Card>

@@ -159,3 +159,8 @@ class AppConfigOut(BaseModel):
     approval_threshold_cents: int
     max_extraction_attempts: int
     llm_provider: str
+
+
+class QueueCountOut(BaseModel):
+    count: int
+    by_status: dict[str, int] = {}

@@ -169,3 +169,38 @@ def test_sample_05_manual_reject(helpers, decide):
         invoice_id, decide(invoice_id, {"action": "reject", "comment": "Fornecedor não cadastrado"})
     )
     assert status_of(invoice_id) == "REJECTED"
+
+
+def test_extract_events_store_payload_and_validation_errors_per_attempt(helpers):
+    make_invoice, status_of = helpers
+    invoice_id = make_invoice("04_nf_total_inconsistente.pdf")
+    runner.start_run(invoice_id)
+    assert status_of(invoice_id) == "WAITING_MANUAL_REVIEW"
+
+    with SessionLocal() as session:
+        extracts = list(
+            session.scalars(
+                select(InvoiceEvent)
+                .where(
+                    InvoiceEvent.invoice_id == uuid.UUID(invoice_id),
+                    InvoiceEvent.node == "extract_invoice",
+                )
+                .order_by(InvoiceEvent.created_at)
+            )
+        )
+        validates = list(
+            session.scalars(
+                select(InvoiceEvent).where(
+                    InvoiceEvent.invoice_id == uuid.UUID(invoice_id),
+                    InvoiceEvent.node == "validate_extraction",
+                )
+            )
+        )
+
+    assert [event.data["attempt"] for event in extracts] == [1, 2, 3]
+    assert all(event.data.get("payload") for event in extracts)
+    totals = [event.data["payload"]["total_cents"] for event in extracts]
+    assert totals[0] != 186000  # mock troca dígitos na 1ª tentativa
+    assert totals[1:] == [186000, 186000]
+    assert {event.data["attempt"] for event in validates} == {1, 2, 3}
+    assert all(event.data["errors"] for event in validates)

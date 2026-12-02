@@ -29,9 +29,9 @@ export function UploadDropzone({ onUploaded }: Props) {
     setUploading(true);
     setError(null);
     setDuplicateId(null);
-    setProgress(20);
+    setProgress(0);
     try {
-      const invoice = await api.upload(file);
+      const invoice = await api.upload(file, setProgress);
       setProgress(100);
       toast.success("PDF enviado! O processamento começou.");
       onUploaded(invoice);

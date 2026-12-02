@@ -115,6 +115,20 @@ Abra <http://localhost:3000>. O frontend fala direto com o FastAPI em
 3. Troque o usuário para **Bruno (Gestor)** e abra **Admin** para decidir as
    pendências.
 
+### 5. Detalhes de UX
+
+- Trocar o usuário no cabeçalho atualiza menus, ações e contador **sem recarregar
+  a página**; a escolha fica no `localStorage`.
+- A tabela de notas abre com clique, **Enter** ou **Espaço** (foco visível).
+- No detalhe, o PDF tem **Abrir em nova aba** e **Baixar** além do iframe.
+- O upload mostra o progresso real do envio (`XMLHttpRequest`).
+- A revisão manual valida os campos no navegador e destaca o que está inválido.
+- A tela de decisão atualiza sozinha a cada 2 s enquanto aguarda/processa e
+  reidrata o formulário quando chega uma nova pausa.
+- A aba **Dados extraídos** tem **Payload bruto** (copiar/baixar JSON) e o
+  **histórico por tentativa** do loop, útil para depurar o exemplo 04.
+- O Mermaid da aba **Fluxo** só é carregado quando a aba é aberta.
+
 ---
 
 ## Testes

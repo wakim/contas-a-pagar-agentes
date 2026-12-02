@@ -25,9 +25,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useUser } from "@/components/UserProvider";
 import { api, type PurchaseOrderCreateInput } from "@/lib/api";
 import { formatBRL, formatCNPJ } from "@/lib/format";
-import { readUser } from "@/lib/user";
 
 export const Route = createFileRoute("/pedidos")({ ssr: false, component: OrdersPage });
 
@@ -44,7 +44,7 @@ function centsFromReais(value: string): number {
 }
 
 function OrdersPage() {
-  const [user] = useState(() => readUser());
+  const { user } = useUser();
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["purchase-orders"], queryFn: () => api.purchaseOrders() });
   const suppliers = useQuery({ queryKey: ["suppliers"], queryFn: () => api.suppliers() });

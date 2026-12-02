@@ -6,6 +6,7 @@ import {
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import AppHeader from "@/components/AppHeader";
+import { UserProvider } from "@/components/UserProvider";
 
 import appCss from "@/styles.css?url";
 
@@ -38,9 +39,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body className="min-h-svh bg-background font-sans text-foreground antialiased">
         <TooltipProvider>
-          <AppHeader />
-          <main className="mx-auto max-w-7xl px-4 py-8">{children}</main>
-          <Toaster richColors position="top-right" />
+          <UserProvider>
+            <AppHeader />
+            <main className="mx-auto max-w-7xl px-4 py-8">{children}</main>
+            <Toaster richColors position="top-right" />
+          </UserProvider>
         </TooltipProvider>
         <Scripts />
       </body>

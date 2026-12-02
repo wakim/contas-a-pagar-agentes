@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ShieldAlert } from "lucide-react";
@@ -7,9 +6,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/StatusBadge";
+import { useUser } from "@/components/UserProvider";
 import { api, type InvoiceListItem } from "@/lib/api";
 import { formatBRL, formatRelative } from "@/lib/format";
-import { readUser, saveUser, USERS, type AppUser } from "@/lib/user";
+import { USERS } from "@/lib/user";
 
 export const Route = createFileRoute("/admin/")({ ssr: false, component: AdminPage });
 
@@ -24,16 +24,12 @@ function valueOf(invoice: InvoiceListItem): number {
 }
 
 function AdminPage() {
-  const [user, setUser] = useState<AppUser>(() => readUser());
-
-  useEffect(() => {
-    setUser(readUser());
-  }, []);
+  const { user, setUser, mounted } = useUser();
 
   const queue = useQuery({
     queryKey: ["admin-queue"],
     queryFn: () => api.adminQueue(),
-    enabled: user.role === "manager",
+    enabled: mounted && user.role === "manager",
     refetchInterval: 3000,
   });
 
@@ -49,8 +45,7 @@ function AdminPage() {
           </p>
           <Button
             onClick={() => {
-              saveUser(USERS[1]);
-              window.location.reload();
+              setUser(USERS[1]);
             }}
           >
             Trocar para Bruno (Gestor)

@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { CircleUserRound } from "lucide-react";
@@ -10,21 +9,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useUser } from "@/components/UserProvider";
 import { api } from "@/lib/api";
-import { readUser, saveUser, USERS, type AppUser } from "@/lib/user";
+import { USERS } from "@/lib/user";
 
 export default function AppHeader() {
-  const [user, setUser] = useState<AppUser>(() => readUser());
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setUser(readUser());
-    setMounted(true);
-  }, []);
+  const { user, setUser, mounted } = useUser();
 
   const queue = useQuery({
     queryKey: ["admin-queue-count"],
-    queryFn: () => api.adminQueue(),
+    queryFn: () => api.adminQueueCount(),
     enabled: mounted && user.role === "manager",
     refetchInterval: 5000,
   });
@@ -32,7 +26,6 @@ export default function AppHeader() {
   function changeUser(value: string) {
     const next = USERS.find((u) => u.name === value) || USERS[0];
     setUser(next);
-    saveUser(next);
   }
 
   return (
@@ -63,9 +56,9 @@ export default function AppHeader() {
             className="flex items-center gap-1"
           >
             Admin
-            {user.role === "manager" && (queue.data?.length ?? 0) > 0 && (
+            {user.role === "manager" && (queue.data?.count ?? 0) > 0 && (
               <Badge variant="destructive" className="h-5 px-1.5 text-xs">
-                {queue.data?.length}
+                {queue.data?.count}
               </Badge>
             )}
           </Link>

@@ -116,6 +116,11 @@ export interface AppConfig {
   llm_provider: string;
 }
 
+export interface QueueCount {
+  count: number;
+  by_status: Record<string, number>;
+}
+
 export interface DecisionPayload {
   action: string;
   comment?: string;
@@ -193,6 +198,7 @@ export const api = {
     }),
   suppliers: () => request<Supplier[]>("/api/suppliers"),
   adminQueue: () => request<InvoiceListItem[]>("/api/admin/queue"),
+  adminQueueCount: () => request<QueueCount>("/api/admin/queue/count"),
   graph: () => request<{ mermaid: string }>("/api/graph"),
   submitSample: (name: string) =>
     request<Invoice>(`/api/samples/${encodeURIComponent(name)}/submit`, { method: "POST" }),
@@ -207,32 +213,49 @@ export const api = {
       { method: "POST" },
     ),
   reset: () => request<{ status: string }>("/api/dev/reset", { method: "POST" }),
-  upload: async (file: File): Promise<Invoice> => {
+  upload: (file: File, onProgress?: (percent: number) => void): Promise<Invoice> => {
     const user = readUser();
     const form = new FormData();
     form.append("file", file);
-    const response = await fetch(`${API_URL}/api/invoices`, {
-      method: "POST",
-      headers: {
-        "X-User-Name": user.name,
-        "X-User-Role": user.role,
-      },
-      body: form,
+    return new Promise<Invoice>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", `${API_URL}/api/invoices`);
+      xhr.setRequestHeader("X-User-Name", user.name);
+      xhr.setRequestHeader("X-User-Role", user.role);
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && onProgress) {
+          onProgress(Math.round((event.loaded / event.total) * 100));
+        }
+      };
+      xhr.onload = () => {
+        const ok = xhr.status >= 200 && xhr.status < 300;
+        if (ok) {
+          try {
+            resolve(JSON.parse(xhr.responseText) as Invoice);
+          } catch {
+            reject(new ApiError("Resposta inválida do servidor.", xhr.status));
+          }
+          return;
+        }
+        let detail: unknown = null;
+        try {
+          detail = JSON.parse(xhr.responseText).detail;
+        } catch {
+          detail = null;
+        }
+        if (detail && typeof detail === "object") {
+          const d = detail as { message?: string; invoice_id?: string };
+          reject(
+            new ApiError(d.message ?? "Erro no upload.", xhr.status, d.invoice_id),
+          );
+          return;
+        }
+        reject(new ApiError(String(detail ?? "Erro no upload."), xhr.status));
+      };
+      xhr.onerror = () =>
+        reject(new ApiError("Não foi possível enviar o PDF.", 0));
+      xhr.send(form);
     });
-    if (!response.ok) {
-      let detail: unknown = null;
-      try {
-        detail = (await response.json()).detail;
-      } catch {
-        detail = null;
-      }
-      if (detail && typeof detail === "object") {
-        const d = detail as { message?: string; invoice_id?: string };
-        throw new ApiError(d.message ?? "Erro no upload.", response.status, d.invoice_id);
-      }
-      throw new ApiError(String(detail ?? "Erro no upload."), response.status);
-    }
-    return (await response.json()) as Invoice;
   },
 };
 

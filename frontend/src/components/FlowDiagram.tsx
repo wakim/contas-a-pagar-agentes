@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import mermaid from "mermaid";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import type { InvoiceEvent } from "@/lib/api";
@@ -43,9 +43,10 @@ export function FlowDiagram({
 }: {
   code: string;
   events: InvoiceEvent[];
-}) {
-  const [svg, setSvg] = useState("");
+}) {  const [svg, setSvg] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Polling de 2 s cria um array novo, mas os ids não mudam: não re-renderiza.
+  const eventsKey = useMemo(() => events.map((event) => event.id).join(","), [events]);
 
   useEffect(() => {
     if (!code) return;
@@ -66,7 +67,9 @@ export function FlowDiagram({
     return () => {
       cancelled = true;
     };
-  }, [code, events]);
+    // A dependência real é a assinatura estável dos eventos (eventsKey).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, eventsKey]);
 
   if (error) {
     return (
@@ -83,4 +86,7 @@ export function FlowDiagram({
     />
   );
 }
+
+// Entrada usada pelo lazy(() => import(...)) da aba Fluxo.
+export default FlowDiagram;
 

@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app import events, ratelimit
 from app.api.deps import CurrentUser, require_manager
@@ -19,12 +19,29 @@ from app.domain.status import (
 from app.graph import runner
 from app.llm.schemas import InvoiceExtraction
 from app.models import Decision, Invoice
-from app.schemas import DecisionRequest, InvoiceListItem
+from app.schemas import DecisionRequest, InvoiceListItem, QueueCountOut
 from app.serialize import invoice_list_item
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 WAITING_VALUES = tuple(status.value for status in WAITING_STATUSES)
+
+
+@router.get(
+    "/queue/count",
+    response_model=QueueCountOut,
+    dependencies=[Depends(require_manager)],
+)
+def queue_count():
+    """Só o número de pendências: o cabeçalho não precisa baixar a fila inteira."""
+    with SessionLocal() as session:
+        rows = session.execute(
+            select(Invoice.status, func.count(Invoice.id))
+            .where(Invoice.status.in_(WAITING_VALUES))
+            .group_by(Invoice.status)
+        ).all()
+    by_status = {status: count for status, count in rows}
+    return QueueCountOut(count=sum(by_status.values()), by_status=by_status)
 
 
 @router.get(

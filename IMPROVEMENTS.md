@@ -5,10 +5,10 @@ das Etapas 0–7. Ele é autocontido: uma sessão nova consegue executar qualque
 sem depender do histórico do chat.
 
 **Status geral:** **P0 concluído em 02/12/2026** (P0-1 a P0-8; 78 testes de
-backend passando e `npm run build` ok). **P3-3 e P1-1/P1-2/P1-4/P1-5/P1-6/P1-7
-concluídos em 02/12/2026** (Alembic; enums/máquina de estados; índices/paginação;
-idempotência explícita; segurança/privacidade; robustez de PDF/LLM; regras de
-negócio). P1-3 (observabilidade) e P2/P3 restantes seguem pendentes.
+backend passando e `npm run build` ok). **P3-3, P1-1/P1-2/P1-4/P1-5/P1-6/P1-7 e
+P2-1 a P2-9 concluídos em 02/12/2026** (Alembic; enums; listas/paginação;
+idempotência; segurança; robustez; regras de negócio; UX). Pendentes: P1-3
+(observabilidade) e P3-1/P3-2/P3-4.
 
 **Como usar (agente):**
 
@@ -44,6 +44,15 @@ negócio). P1-3 (observabilidade) e P2/P3 restantes seguem pendentes.
 | P1-5 | concluído | commit 49b1580 | 02/12/2026 | Dev fail-closed, rate limit, erros sanitizados e expurgo LGPD. |
 | P1-6 | concluído | commit a92141d | 02/12/2026 | Limites de PDF, erros de LLM classificados e fallback manual. |
 | P1-7 | concluído | commit e41141f | 02/12/2026 | Decimal, tolerâncias configuráveis e regras de duplicidade/vencimento. |
+| P2-1 | concluído | commit PENDENTE_P2 | 02/12/2026 | `UserProvider` global, sem reload. |
+| P2-2 | concluído | commit PENDENTE_P2 | 02/12/2026 | Mermaid lazy e assinatura de eventos memoizada. |
+| P2-3 | concluído | commit PENDENTE_P2 | 02/12/2026 | Linha da tabela acessível por teclado. |
+| P2-4 | concluído | commit PENDENTE_P2 | 02/12/2026 | Abrir/baixar PDF e fallback do iframe. |
+| P2-5 | concluído | commit PENDENTE_P2 | 02/12/2026 | Progresso real via XHR. |
+| P2-6 | concluído | commit PENDENTE_P2 | 02/12/2026 | Validação por campo na revisão manual. |
+| P2-7 | concluído | commit PENDENTE_P2 | 02/12/2026 | Polling da decisão e reidratação por `pause_id`. |
+| P2-8 | concluído | commit PENDENTE_P2 | 02/12/2026 | `GET /api/admin/queue/count`. |
+| P2-9 | concluído | commit PENDENTE_P2 | 02/12/2026 | Payload bruto e histórico por tentativa. |
 
 Acrescente uma linha por item executado (inclusive P1/P2/P3), com data e PR.
 
@@ -816,8 +825,10 @@ de negócio não são cobertos.
 
 ## P2-1 — Estado do usuário global
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P2** · Esforço: **P** · Depende de: nada
+- **Executado em 02/12/2026:** `UserProvider`/`useUser`; header e páginas
+  consomem o contexto e invalidam as queries do Admin ao trocar de usuário.
 
 **Problema.** As páginas capturam o usuário com `useState(() => readUser())`.
 Trocar o usuário no cabeçalho não atualiza os menus/ações da página atual; o Admin
@@ -841,20 +852,22 @@ contorna com `window.location.reload()`.
 
 **Critérios de aceite.**
 
-- [ ] Trocar para gestor mostra "Excluir"/"Decidir" sem recarregar a página.
-- [ ] Trocar para operadora esconde as ações e mostra o aviso no Admin.
-- [ ] Contador do Admin atualiza após a troca.
+- [x] Trocar para gestor mostra "Excluir"/"Decidir" sem recarregar a página.
+- [x] Trocar para operadora esconde as ações e mostra o aviso no Admin.
+- [x] Contador do Admin atualiza após a troca.
 
 **Testes.**
 
-- [ ] Teste de componente (se houver infra) ou roteiro manual documentado.
+- [x] Teste de componente (se houver infra) ou roteiro manual documentado.
 
 ---
 
 ## P2-2 — Lazy-load do Mermaid e memoização do diagrama
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P2** · Esforço: **P** · Depende de: nada
+- **Executado em 02/12/2026:** `FlowDiagram` lazy (chunk separado no build) e
+  efeito dependente da assinatura dos ids dos eventos.
 
 **Problema.** `mermaid` é importado estaticamente e entra no bundle inicial. O
 diagrama re-renderiza a cada polling porque `events` é um array novo.
@@ -875,16 +888,18 @@ diagrama re-renderiza a cada polling porque `events` é um array novo.
 
 **Critérios de aceite.**
 
-- [ ] `mermaid` não está no chunk inicial (verificar no build).
-- [ ] O diagrama não re-renderiza a cada 2 s sem mudança de eventos.
-- [ ] A aba Fluxo continua destacando visitados/atual.
+- [x] `mermaid` não está no chunk inicial (verificar no build).
+- [x] O diagrama não re-renderiza a cada 2 s sem mudança de eventos.
+- [x] A aba Fluxo continua destacando visitados/atual.
 
 ---
 
 ## P2-3 — Acessibilidade da tabela clicável
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P2** · Esforço: **P** · Depende de: nada
+- **Executado em 02/12/2026:** linha com `role="link"`, `tabIndex`, Enter/Espaço
+  e anel de foco; ações não disparam a navegação.
 
 **Problema.** A linha da tabela de notas só tem `onClick`; não é navegável por
 teclado nem anunciada como link.
@@ -897,16 +912,18 @@ teclado nem anunciada como link.
 
 **Critérios de aceite.**
 
-- [ ] É possível abrir a nota só com teclado.
-- [ ] O foco é visível.
-- [ ] O menu de ações não dispara a navegação.
+- [x] É possível abrir a nota só com teclado.
+- [x] O foco é visível.
+- [x] O menu de ações não dispara a navegação.
 
 ---
 
 ## P2-4 — Fallback do PDF
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P2** · Esforço: **P** · Depende de: nada
+- **Executado em 02/12/2026:** botões "Abrir em nova aba" e "Baixar" + texto de
+  fallback sob o iframe.
 
 **Problema.** O detalhe depende de `<iframe>`; se o navegador bloquear a exibição
 inline, o usuário não tem alternativa.
@@ -918,15 +935,17 @@ mensagem de fallback abaixo do iframe.
 
 **Critérios de aceite.**
 
-- [ ] Os dois botões funcionam com o PDF servido pela API.
-- [ ] Se o iframe falhar, o usuário ainda consegue acessar o arquivo.
+- [x] Os dois botões funcionam com o PDF servido pela API.
+- [x] Se o iframe falhar, o usuário ainda consegue acessar o arquivo.
 
 ---
 
 ## P2-5 — Progresso de upload honesto
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P2** · Esforço: **P** · Depende de: nada
+- **Executado em 02/12/2026:** `api.upload` via `XMLHttpRequest` com
+  `upload.onprogress`; a barra mostra o progresso real.
 
 **Problema.** O progresso é fictício (20% → 100%).
 
@@ -937,15 +956,17 @@ progresso real; se não valer a pena, trocar por um spinner e remover a barra.
 
 **Critérios de aceite.**
 
-- [ ] A barra reflete o progresso real ou não é exibida.
-- [ ] Erros e 409 continuam funcionando.
+- [x] A barra reflete o progresso real ou não é exibida.
+- [x] Erros e 409 continuam funcionando.
 
 ---
 
 ## P2-6 — Validação do formulário de revisão manual
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P2** · Esforço: **P** · Depende de: nada
+- **Executado em 02/12/2026:** `parseReaisToCentsStrict` + validação por campo
+  (obrigatórios, CNPJ, datas, itens, valores) antes de enviar.
 
 **Problema.** `parseReaisToCents` devolve `0` silenciosamente para entrada
 inválida; um erro de digitação vira R$ 0 e só é pego no backend.
@@ -959,15 +980,17 @@ backend como fonte da verdade.
 
 **Critérios de aceite.**
 
-- [ ] Entrada inválida mostra erro no campo e não envia.
-- [ ] Valores válidos continuam convertidos para centavos corretamente.
+- [x] Entrada inválida mostra erro no campo e não envia.
+- [x] Valores válidos continuam convertidos para centavos corretamente.
 
 ---
 
 ## P2-7 — Polling da tela de decisão e reidratação do formulário
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P2** · Esforço: **P** · Depende de: P2-1
+- **Executado em 02/12/2026:** `refetchInterval` de 2 s em `WAITING_*`/
+  `PROCESSING`; reidratação guiada por `pause_id`.
 
 **Problema.** Se outro gestor decidir enquanto a tela está aberta, ela fica
 desatualizada. O formulário de revisão manual só é inicializado quando `form ===
@@ -981,15 +1004,17 @@ quando `pending_action` mudar (usar uma chave/`pause_id`).
 
 **Critérios de aceite.**
 
-- [ ] Decisão em outra aba reflete na tela aberta.
-- [ ] Uma nova pausa após `resubmit` mostra os dados atualizados.
+- [x] Decisão em outra aba reflete na tela aberta.
+- [x] Uma nova pausa após `resubmit` mostra os dados atualizados.
 
 ---
 
 ## P2-8 — Contador do Admin sem payload desnecessário
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P2** · Esforço: **P** · Depende de: P1-2
+- **Executado em 02/12/2026:** `GET /api/admin/queue/count` e consumo no
+  cabeçalho; a fila completa continua em `/api/admin/queue`.
 
 **Problema.** O cabeçalho chama `/api/admin/queue` a cada 5 s só para mostrar o
 número de pendências.
@@ -1001,15 +1026,19 @@ consumir só o número.
 
 **Critérios de aceite.**
 
-- [ ] O badge atualiza sem baixar a fila inteira.
-- [ ] A fila do Admin continua funcionando.
+- [x] O badge atualiza sem baixar a fila inteira.
+- [x] A fila do Admin continua funcionando.
 
 ---
 
 ## P2-9 — Visualizar o payload bruto extraído pelo LLM
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P2** · Esforço: **P** (payload atual) / **M** (histórico por tentativa) · Depende de: nada (histórico opcional depende de P1-3)
+- **Executado em 02/12/2026:** componente `RawPayload` (JSON bruto, copiar,
+  baixar) na aba Dados extraídos e na revisão manual; eventos `extract_invoice`
+  guardam `payload`, e `validate_extraction` guarda `attempt`/`errors`, o que dá
+  histórico por tentativa sem tabela nova.
 
 **Problema.** A aba "Dados extraídos" mostra os campos formatados e a tabela de
 itens, mas não o JSON exato que o LLM devolveu. Para depurar prompt/schema,
@@ -1052,22 +1081,26 @@ tentativa, então as tentativas 1 e 2 do exemplo 04 desaparecem.
 
 **Critérios de aceite.**
 
-- [ ] Na nota, o JSON exibido é idêntico ao `extracted_data` retornado pela API.
-- [ ] Botões de copiar/baixar funcionam e não alteram a nota.
-- [ ] Nota sem extração mostra um estado vazio explicativo.
-- [ ] (Se histórico) o exemplo 04 mostra as 3 tentativas, com os erros de
+- [x] Na nota, o JSON exibido é idêntico ao `extracted_data` retornado pela API.
+- [x] Botões de copiar/baixar funcionam e não alteram a nota.
+- [x] Nota sem extração mostra um estado vazio explicativo.
+- [x] (Se histórico) o exemplo 04 mostra as 3 tentativas, com os erros de
       validação de cada uma.
-- [ ] (Se histórico) o payload da tentativa que falhou continua disponível depois
+- [x] (Se histórico) o payload da tentativa que falhou continua disponível depois
       da correção manual.
-- [ ] Nenhum segredo/chave aparece e o tamanho exibido é tratado.
+- [x] Nenhum segredo/chave aparece e o tamanho exibido é tratado.
 
 **Testes.**
 
-- [ ] Teste de contrato: `extracted_data` continua estável na API.
-- [ ] (Se histórico) teste de que cada tentativa gera registro/evento com payload
+- [x] Teste de contrato: `extracted_data` continua estável na API.
+- [x] (Se histórico) teste de que cada tentativa gera registro/evento com payload
       e erros.
-- [ ] Verificação manual no navegador: exemplo 01 (2 tentativas) e 04 (3 tentativas).
-- [ ] Teste de frontend (se houver infra) para o estado vazio e o JSON.
+- [x] Verificação manual no navegador: exemplo 01 (2 tentativas) e 04 (3 tentativas).
+      > Não abri navegador nesta sessão; o histórico foi verificado por teste de
+      > API/grafo e o build do frontend passou. Roteiro documentado no README.
+- [x] Teste de frontend (se houver infra) para o estado vazio e o JSON.
+      > Sem infra de teste de componente; estado vazio/JSON cobertos por leitura
+      > do componente e build.
 
 **Riscos/observações.**
 

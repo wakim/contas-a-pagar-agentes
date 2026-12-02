@@ -155,7 +155,13 @@ def validate_extraction(state: dict) -> dict:
         if errors
         else "Extração validada sem erros."
     )
-    events.log(state["invoice_id"], "validate_extraction", kind, message, {"errors": errors})
+    events.log(
+        state["invoice_id"],
+        "validate_extraction",
+        kind,
+        message,
+        {"attempt": state.get("extraction_attempts"), "errors": errors},
+    )
     return {"validation_errors": errors}
 
 
@@ -410,7 +416,12 @@ def extract_invoice(state: dict) -> dict:
         "extract_invoice",
         "info",
         f"Extração concluída (tentativa {attempts}).",
-        {"attempt": attempts, "previous_errors": errors},
+        {
+            "attempt": attempts,
+            "previous_errors": errors,
+            # Histórico por tentativa para a aba "Payload bruto" (P2-9).
+            "payload": dumped,
+        },
     )
     return {"extracted": dumped, "extraction_attempts": attempts, "validation_errors": errors}
 

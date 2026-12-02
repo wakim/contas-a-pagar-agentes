@@ -108,6 +108,23 @@ def test_admin_queue_is_paginated_and_manager_only():
     assert queue[0]["status"] == "WAITING_MANUAL_REVIEW"  # mais antiga primeiro
 
 
+def test_admin_queue_count_does_not_download_the_queue():
+    now = datetime.now(timezone.utc)
+    with SessionLocal() as session:
+        session.add(_invoice("WAITING_APPROVAL", now))
+        session.add(_invoice("WAITING_APPROVAL", now))
+        session.add(_invoice("WAITING_EMAIL_REVIEW", now))
+        session.commit()
+
+    assert client.get("/api/admin/queue/count").status_code == 403
+    response = client.get("/api/admin/queue/count", headers=MANAGER)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["count"] == 3
+    assert body["by_status"]["WAITING_APPROVAL"] == 2
+    assert body["by_status"]["WAITING_EMAIL_REVIEW"] == 1
+
+
 def test_detail_loads_relations_and_keeps_extracted_data():
     with SessionLocal() as session:
         order = session.scalar(select(PurchaseOrder).order_by(PurchaseOrder.number))
