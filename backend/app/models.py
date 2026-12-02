@@ -13,6 +13,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
     Uuid,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -210,6 +211,7 @@ class SupplierEmail(Base):
             "status IN ('draft', 'sent_simulated', 'discarded')",
             name="ck_supplier_emails_status",
         ),
+        UniqueConstraint("invoice_id", name="uq_supplier_emails_invoice_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=new_id)

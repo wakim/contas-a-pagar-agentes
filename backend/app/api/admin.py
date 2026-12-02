@@ -166,7 +166,8 @@ def decide(
         )
         previous_status = invoice.status
         transition(invoice, InvoiceStatus.PROCESSING)
-        invoice.pending_action = None
+        # O pending_action NÃO é limpo aqui: o nó em replay usa o pause_id para
+        # saber que esta é a retomada e limpa o pending após o interrupt().
         invoice.updated_at = datetime.now(timezone.utc)
         session.flush()
         if previous_status != invoice.status:

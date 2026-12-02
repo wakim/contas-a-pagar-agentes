@@ -76,23 +76,28 @@ def test_pause_event_is_not_duplicated_on_resume(helpers, decide):
     invoice_id = make_invoice("02_nf_ok_acima_limite.pdf")
     runner.start_run(invoice_id)
 
-    def pause_events() -> int:
+    def pause_events() -> list[InvoiceEvent]:
         with SessionLocal() as session:
-            return len(
-                list(
-                    session.scalars(
-                        select(InvoiceEvent).where(
-                            InvoiceEvent.invoice_id == uuid.UUID(invoice_id),
-                            InvoiceEvent.message.like("Execução pausada:%"),
-                        )
+            return list(
+                session.scalars(
+                    select(InvoiceEvent).where(
+                        InvoiceEvent.invoice_id == uuid.UUID(invoice_id),
+                        InvoiceEvent.node == "manager_approval",
+                        InvoiceEvent.kind == "info",
                     )
                 )
             )
 
-    assert pause_events() == 1
+    before = pause_events()
+    assert len(before) == 1
+    pause_id = before[0].data["pause_id"]
+    assert pause_id
+
     runner.resume_run(invoice_id, decide(invoice_id, {"action": "approve"}))
     assert status_of(invoice_id) == "SCHEDULED"
-    assert pause_events() == 1  # o replay do interrupt não duplica o evento
+    after = pause_events()
+    assert len(after) == 1  # o replay do interrupt não duplica o evento
+    assert after[0].data["pause_id"] == pause_id
 
 
 def test_sample_03_edited_email_is_sent(helpers, decide):

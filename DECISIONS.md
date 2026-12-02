@@ -372,3 +372,20 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
 - `tests/test_api_pagination.py` cobre contrato do payload, limites/offsets,
   filtro por status, 422 para status/limite inválidos, fila do gestor e detalhe
   com relacionamentos. O README documenta os parâmetros.
+
+### P1-4 — Idempotência explícita
+
+- Cada pausa humana recebe um `pause_id` (uuid) gravado em `pending_action` e no
+  `data` do evento "Execução pausada". O replay do `interrupt()` compara esse id
+  em vez de contar eventos com `LIKE`; enquanto o `pending_action` existe, nada é
+  regravado. A API **não limpa** mais `pending_action` ao decidir: o próprio nó
+  limpa depois que o `interrupt()` retorna, permitindo reconhecer o replay.
+- `schedule_payment` usa a chave única `scheduled_payments.invoice_id` com
+  `INSERT ... ON CONFLICT DO NOTHING`; `draft_supplier_email` usa
+  `supplier_emails.invoice_id` com `ON CONFLICT DO UPDATE`. O evento de criação
+  só é gravado quando a linha ainda não existia.
+- A migração `0004_email_idempotency` adiciona `uq_supplier_emails_invoice_id`.
+- `tests/test_idempotency.py` cobre replay de `_prepare_waiting`, duas pausas
+  consecutivas com ids diferentes, pagamento único/evento único e e-mail
+  único/evento único. O teste antigo que contava por `LIKE` foi reescrito para
+  usar `pause_id`.

@@ -5,9 +5,9 @@ das Etapas 0–7. Ele é autocontido: uma sessão nova consegue executar qualque
 sem depender do histórico do chat.
 
 **Status geral:** **P0 concluído em 02/12/2026** (P0-1 a P0-8; 78 testes de
-backend passando e `npm run build` ok). **P3-3, P1-1 e P1-2 concluídos em
-02/12/2026** (Alembic; enums/máquina de estados; índices/paginação). P1 restante,
-P2 e os demais P3 seguem pendentes.
+backend passando e `npm run build` ok). **P3-3 e P1-1/P1-2/P1-4 concluídos em
+02/12/2026** (Alembic; enums/máquina de estados; índices/paginação; idempotência
+explícita). P1 restante, P2 e os demais P3 seguem pendentes.
 
 **Como usar (agente):**
 
@@ -39,6 +39,7 @@ P2 e os demais P3 seguem pendentes.
 | P3-3 | concluído | commit 11f58fd | 02/12/2026 | Alembic com migração inicial completa e `upgrade head` no startup. |
 | P1-1 | concluído | commit 7e42691 | 02/12/2026 | StrEnums, CHECK constraints e máquina de estados única. |
 | P1-2 | concluído | commit 19f04f3 | 02/12/2026 | Índices, `limit/offset` e `InvoiceListItem` enxuto. |
+| P1-4 | concluído | commit PENDENTE_P14 | 02/12/2026 | `pause_id` explícito e upserts idempotentes (`invoice_id`). |
 
 Acrescente uma linha por item executado (inclusive P1/P2/P3), com data e PR.
 
@@ -614,8 +615,11 @@ grafo.
 
 ## P1-4 — Idempotência mais robusta que contar eventos com `LIKE`
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P1** · Esforço: **M** · Depende de: P0-1 (recomendado)
+- **Executado em 02/12/2026:** cada pausa tem `pause_id` em `pending_action` e no
+  evento; `schedule_payment` e `draft_supplier_email` usam chave única por
+  `invoice_id` com upsert. Nenhuma contagem por `LIKE` restou no fluxo.
 
 **Problema.** A decisão de "primeira pausa vs replay" compara a contagem de
 eventos "Execução pausada:%" com eventos `human` daquele nó. Funciona para os
@@ -641,14 +645,14 @@ casos atuais, mas é frágil e difícil de raciocinar.
 
 **Critérios de aceite.**
 
-- [ ] Replay de um nó não duplica eventos nem linhas.
-- [ ] Duas pausas consecutivas do mesmo nó geram eventos distintos e corretos.
-- [ ] Testes existentes de idempotência continuam passando.
+- [x] Replay de um nó não duplica eventos nem linhas.
+- [x] Duas pausas consecutivas do mesmo nó geram eventos distintos e corretos.
+- [x] Testes existentes de idempotência continuam passando.
 
 **Testes.**
 
-- [ ] Teste de duas pausas seguidas (manual_review → resubmit → falha → manual_review).
-- [ ] Teste de replay simulado (chamar o nó duas vezes com o mesmo estado).
+- [x] Teste de duas pausas seguidas (manual_review → resubmit → falha → manual_review).
+- [x] Teste de replay simulado (chamar o nó duas vezes com o mesmo estado).
 
 ---
 

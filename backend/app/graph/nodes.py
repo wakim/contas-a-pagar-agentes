@@ -6,7 +6,8 @@ from pathlib import Path
 
 import pdfplumber
 from langgraph.types import interrupt
-from sqlalchemy import func, select
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app import events
@@ -18,7 +19,6 @@ from app.llm import client
 from app.llm.schemas import InvoiceExtraction
 from app.models import (
     Invoice,
-    InvoiceEvent,
     PurchaseOrder,
     ScheduledPayment,
     Supplier,
@@ -36,48 +36,38 @@ def _invoice(session: Session, invoice_id: str) -> Invoice:
     return session.get(Invoice, uuid.UUID(str(invoice_id)))
 
 
-def _prepare_waiting(invoice_id: str, node: str, payload: dict) -> None:
-    """Efeitos antes do interrupt(): idempotentes (não inserem eventos duplicados).
+def _prepare_waiting(invoice_id: str, node: str, payload: dict) -> dict:
+    """Efeitos antes do interrupt(): idempotentes por uma chave explícita.
 
-    Ao retomar, o nó roda de novo e a API já mudou o status para PROCESSING. Para
-    não repetir o evento "pausada", comparamos pausas e decisões humanas deste nó:
-    se já há uma pausa sem a decisão correspondente, este é o replay do interrupt.
+    Cada pausa tem um `pause_id` (uuid) gravado no `pending_action` e no evento.
+    Enquanto esse `pending_action` existir, este é o replay do interrupt e nada
+    é regravado. Depois da decisão, o próprio nó limpa o `pending_action`; a
+    próxima pausa ganha um `pause_id` novo. Não há mais contagem de eventos.
     """
     status = WAITING_STATUS[node]
     with SessionLocal() as session:
         invoice = _invoice(session, invoice_id)
         if invoice is None:
-            return
-        pauses = session.scalar(
-            select(func.count(InvoiceEvent.id)).where(
-                InvoiceEvent.invoice_id == invoice.id,
-                InvoiceEvent.node == node,
-                InvoiceEvent.message.like("Execução pausada:%"),
-            )
-        )
-        decisions = session.scalar(
-            select(func.count(InvoiceEvent.id)).where(
-                InvoiceEvent.invoice_id == invoice.id,
-                InvoiceEvent.node == node,
-                InvoiceEvent.kind == "human",
-            )
-        )
-        first_pause = (pauses or 0) <= (decisions or 0)
+            return payload
 
-        # Na retomada (replay) a decisão já foi gravada e a API já mudou o status
-        # para PROCESSING: não voltamos a marcar WAITING_* nem a mexer no pending.
-        if first_pause:
-            transition(invoice, status)
-            invoice.pending_action = payload
-            session.commit()
-            events.log(
-                invoice_id,
-                node,
-                "info",
-                f"Execução pausada: {status}. Aguardando decisão do gestor.",
-                {"status": status},
-                session=session,
-            )
+        existing = invoice.pending_action or {}
+        if existing.get("node") == node and existing.get("pause_id"):
+            # Replay: devolve exatamente a pausa já registrada, sem novo evento.
+            return existing
+
+        effective = {**payload, "node": node, "pause_id": str(uuid.uuid4())}
+        transition(invoice, status)
+        invoice.pending_action = effective
+        session.commit()
+        events.log(
+            invoice_id,
+            node,
+            "info",
+            f"Execução pausada: {status}. Aguardando decisão do gestor.",
+            {"status": status, "pause_id": effective["pause_id"]},
+            session=session,
+        )
+        return effective
 
 
 # ---------------------------------------------------------------------------
@@ -182,18 +172,24 @@ def schedule_payment(state: dict) -> dict:
         due_date = date.today() + timedelta(days=30)
 
     with SessionLocal() as session:
+        # Chave explícita: uma linha por nota. Checa antes para não repetir o
+        # evento; ON CONFLICT cobre a corrida entre duas retomadas.
         existing = session.scalar(
-            select(ScheduledPayment).where(ScheduledPayment.invoice_id == uuid.UUID(invoice_id))
-        )
-        if existing is None:
-            session.add(
-                ScheduledPayment(
-                    id=uuid.uuid4(),
-                    invoice_id=uuid.UUID(invoice_id),
-                    amount_cents=int(extracted.get("total_cents") or 0),
-                    due_date=due_date,
-                )
+            select(ScheduledPayment.id).where(
+                ScheduledPayment.invoice_id == uuid.UUID(invoice_id)
             )
+        )
+        result = session.execute(
+            insert(ScheduledPayment)
+            .values(
+                id=uuid.uuid4(),
+                invoice_id=uuid.UUID(invoice_id),
+                amount_cents=int(extracted.get("total_cents") or 0),
+                due_date=due_date,
+            )
+            .on_conflict_do_nothing(index_elements=["invoice_id"])
+        )
+        if existing is None and result.rowcount:
             session.commit()
             events.log(
                 invoice_id,
@@ -325,26 +321,40 @@ def draft_supplier_email(state: dict) -> dict:
     draft = {"to": to_email, "subject": result.subject, "body": result.body}
     with SessionLocal() as session:
         existing = session.scalar(
-            select(SupplierEmail).where(SupplierEmail.invoice_id == uuid.UUID(invoice_id))
-        )
-        if existing:
-            existing.to_email = to_email
-            existing.subject = result.subject
-            existing.body = result.body
-            existing.status = "draft"
-        else:
-            session.add(
-                SupplierEmail(
-                    id=uuid.uuid4(),
-                    invoice_id=uuid.UUID(invoice_id),
-                    to_email=to_email,
-                    subject=result.subject,
-                    body=result.body,
-                    status="draft",
-                )
+            select(SupplierEmail.id).where(
+                SupplierEmail.invoice_id == uuid.UUID(invoice_id)
             )
+        )
+        # Upsert com chave única (invoice_id): replay ou corrida não cria duplicata.
+        session.execute(
+            insert(SupplierEmail)
+            .values(
+                id=uuid.uuid4(),
+                invoice_id=uuid.UUID(invoice_id),
+                to_email=to_email,
+                subject=result.subject,
+                body=result.body,
+                status="draft",
+            )
+            .on_conflict_do_update(
+                index_elements=["invoice_id"],
+                set_={
+                    "to_email": to_email,
+                    "subject": result.subject,
+                    "body": result.body,
+                    "status": "draft",
+                },
+            )
+        )
         session.commit()
-    events.log(invoice_id, "draft_supplier_email", "info", "Rascunho de e-mail criado.")
+        if existing is None:
+            events.log(
+                invoice_id,
+                "draft_supplier_email",
+                "info",
+                "Rascunho de e-mail criado.",
+                session=session,
+            )
     return {"email_draft": draft}
 
 
@@ -368,9 +378,8 @@ def manager_approval(state: dict) -> dict:
         "supplier": (state.get("extracted") or {}).get("supplier_name"),
         "purchase_order": (state.get("extracted") or {}).get("purchase_order_number"),
     }
-    _prepare_waiting(invoice_id, "manager_approval", payload)
-
-    decision = interrupt(payload)  # ← retoma com Command(resume=decision)
+    effective = _prepare_waiting(invoice_id, "manager_approval", payload)
+    decision = interrupt(effective)  # ← retoma com Command(resume=decision)
 
     with SessionLocal() as session:
         invoice = _invoice(session, invoice_id)
@@ -399,9 +408,8 @@ def review_supplier_email(state: dict) -> dict:
         "body": draft.get("body"),
         "divergences": state.get("divergences") or [],
     }
-    _prepare_waiting(invoice_id, "review_supplier_email", payload)
-
-    decision = interrupt(payload)  # ← o gestor pode editar assunto/corpo
+    effective = _prepare_waiting(invoice_id, "review_supplier_email", payload)
+    decision = interrupt(effective)  # ← o gestor pode editar assunto/corpo
 
     edited = decision.get("email") or {}
     final_draft = {
@@ -441,9 +449,8 @@ def manual_review(state: dict) -> dict:
         "errors": state.get("validation_errors") or [],
         "reason": state.get("match_reason") or "",
     }
-    _prepare_waiting(invoice_id, "manual_review", payload)
-
-    decision = interrupt(payload)  # ← corrected_data ou reject
+    effective = _prepare_waiting(invoice_id, "manual_review", payload)
+    decision = interrupt(effective)  # ← corrected_data ou reject
 
     result = state.get("extracted") or {}
     if decision.get("action") == "resubmit" and decision.get("corrected_data"):
