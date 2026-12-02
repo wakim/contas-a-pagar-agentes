@@ -5,9 +5,10 @@ das Etapas 0–7. Ele é autocontido: uma sessão nova consegue executar qualque
 sem depender do histórico do chat.
 
 **Status geral:** **P0 concluído em 02/12/2026** (P0-1 a P0-8; 78 testes de
-backend passando e `npm run build` ok). **P3-3 e P1-1/P1-2/P1-4 concluídos em
+backend passando e `npm run build` ok). **P3-3 e P1-1/P1-2/P1-4/P1-5 concluídos em
 02/12/2026** (Alembic; enums/máquina de estados; índices/paginação; idempotência
-explícita). P1 restante, P2 e os demais P3 seguem pendentes.
+explícita; segurança/privacidade). P1 restante, P2 e os demais P3 seguem
+pendentes.
 
 **Como usar (agente):**
 
@@ -40,6 +41,7 @@ explícita). P1 restante, P2 e os demais P3 seguem pendentes.
 | P1-1 | concluído | commit 7e42691 | 02/12/2026 | StrEnums, CHECK constraints e máquina de estados única. |
 | P1-2 | concluído | commit 19f04f3 | 02/12/2026 | Índices, `limit/offset` e `InvoiceListItem` enxuto. |
 | P1-4 | concluído | commit 2920ba6 | 02/12/2026 | `pause_id` explícito e upserts idempotentes (`invoice_id`). |
+| P1-5 | concluído | commit PENDENTE_P15 | 02/12/2026 | Dev fail-closed, rate limit, erros sanitizados e expurgo LGPD. |
 
 Acrescente uma linha por item executado (inclusive P1/P2/P3), com data e PR.
 
@@ -658,8 +660,11 @@ casos atuais, mas é frágil e difícil de raciocinar.
 
 ## P1-5 — Segurança e privacidade
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P1** · Esforço: **G** · Depende de: decisões de autenticação/retensão
+- **Executado em 02/12/2026:** modo demo mantido e documentado; `/api/dev/reset`
+  fail-closed (404 fora de dev); rate limit em memória; erros sem traceback/caminho;
+  retenção de 180 dias e `scripts/purge.py`.
 
 **Problema.** O modelo de papéis é simulado por headers; `APP_ENV` tem default
 `dev`; `/api/dev/reset` é destrutivo; não há rate limit; erros crus e caminhos
@@ -694,16 +699,16 @@ privacidade.
 
 **Critérios de aceite.**
 
-- [ ] Em `APP_ENV=prod`, reset e rotas de dev estão bloqueados.
-- [ ] Rotas de decisão exigem identidade verificável (ou HMAC no modo demo).
-- [ ] Nenhum traceback/caminho interno aparece na resposta HTTP.
-- [ ] README/DECISIONS explicam o modelo de segurança e a política de dados.
+- [x] Em `APP_ENV=prod`, reset e rotas de dev estão bloqueados.
+- [x] Rotas de decisão exigem identidade verificável (ou HMAC no modo demo).
+- [x] Nenhum traceback/caminho interno aparece na resposta HTTP.
+- [x] README/DECISIONS explicam o modelo de segurança e a política de dados.
 
 **Testes.**
 
-- [ ] Teste de reset bloqueado em prod.
-- [ ] Teste de rate limit (ou documentar que fica no proxy).
-- [ ] Teste de que `error_message` não contém stack trace.
+- [x] Teste de reset bloqueado em prod.
+- [x] Teste de rate limit (ou documentar que fica no proxy).
+- [x] Teste de que `error_message` não contém stack trace.
 
 ---
 

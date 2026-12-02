@@ -373,6 +373,31 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
   filtro por status, 422 para status/limite inválidos, fila do gestor e detalhe
   com relacionamentos. O README documenta os parâmetros.
 
+### P1-5 — Segurança e privacidade
+
+- **Autenticação:** mantido o modo demo com headers `X-User-Name`/`X-User-Role`,
+  explicitamente documentado como não autenticação. Não introduzi JWT/HMAC nesta
+  sessão (decisão do usuário); produção deve usar sessão/OIDC ou proxy autenticado.
+- **Fail-closed:** `/api/dev/reset` responde 404 quando `APP_ENV != "dev"` (nem
+  revela que a rota existe). Não houve mudança para as rotas de negócio.
+- **Rate limit:** `app/ratelimit.py` implementa janela deslizante em memória, sem
+  dependência nova. Upload (inclusive `/api/samples/{name}/submit`), decisões e
+  retry usam `RATE_LIMIT_UPLOAD_PER_MINUTE`/`RATE_LIMIT_DECISIONS_PER_MINUTE`
+  (padrão 60/30; `0` desliga). Em produção, o limite deve ficar no proxy.
+- **Erros:** `runner._fail` não grava mais traceback em `InvoiceEvent.data`;
+  `error_message` passa por `_public_error`, que remove caminhos absolutos e
+  limita o tamanho. O traceback completo vai para o log do servidor via
+  `logging.exception` (stdlib, sem dependência).
+- **Privacidade/LGPD:** documentei no README que o texto integral do PDF é
+  enviado ao gateway LLM e adotei retenção padrão de 180 dias
+  (`RETENTION_DAYS`). Novo `scripts/purge.py` faz dry-run por padrão e apaga, com
+  `--apply`, notas terminais antigas (eventos, decisões, pagamentos, e-mails, PDF
+  e checkpoints). Notas ativas/aguardando humano são preservadas.
+- **Testes:** `tests/test_security.py` cobre reset bloqueado em prod, rate limit
+  (429 e `0` desligando), e sanitização de erro sem traceback/caminho.
+- `tests/test_upload_limit.py` foi ajustado para a nova dependência de usuário no
+  upload.
+
 ### P1-4 — Idempotência explícita
 
 - Cada pausa humana recebe um `pause_id` (uuid) gravado em `pending_action` e no

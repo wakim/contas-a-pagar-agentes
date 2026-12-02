@@ -331,6 +331,29 @@ escolha salva no `localStorage`. **Isto não é autenticação de verdade**: qua
 cliente pode forjar o header. Serve apenas para demonstrar o fluxo de decisão.
 A API responde 403 nas rotas de Admin quando o papel não é `manager`.
 
+### Segurança e privacidade no modo demo
+
+- `/api/dev/reset` só existe com `APP_ENV=dev`; fora disso responde **404**.
+- Upload e decisões têm rate limit em memória (`RATE_LIMIT_UPLOAD_PER_MINUTE` e
+  `RATE_LIMIT_DECISIONS_PER_MINUTE`; `0` desliga). Em produção, prefira limitar
+  no proxy/gateway.
+- Erros devolvidos à interface não incluem traceback nem caminho absoluto; o
+  detalhe completo fica no log do servidor.
+- **Dados enviados ao provedor LLM:** o texto integral extraído do PDF (emitente,
+  CNPJ, itens, valores e demais dados impressos) vai no prompt de classificação e
+  extração. Não há redação automática de PII nesta versão.
+- **Retenção:** política padrão de **180 dias** (`RETENTION_DAYS`) para PDFs,
+  eventos, decisões, e-mails e pagamentos. O expurgo é manual:
+
+  ```bash
+  cd backend
+  uv run python scripts/purge.py --days 180          # dry-run
+  uv run python scripts/purge.py --days 180 --apply  # apaga de verdade
+  ```
+
+  Só notas em status terminal entram no expurgo; notas aguardando humano ou em
+  processamento são preservadas.
+
 ---
 
 ## Estrutura

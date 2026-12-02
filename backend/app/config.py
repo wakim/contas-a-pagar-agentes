@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     mock_delay_ms: int = 0
     approval_threshold_cents: int = 500000
     max_extraction_attempts: int = 3
+    # Segurança/privacidade (P1-5). 0 desliga o limite (útil em teste).
+    rate_limit_upload_per_minute: int = 60
+    rate_limit_decisions_per_minute: int = 30
+    # Retenção de PDFs, eventos, decisões e e-mails (script scripts/purge.py).
+    retention_days: int = 180
 
     @property
     def storage_path(self) -> Path:

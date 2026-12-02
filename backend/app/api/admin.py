@@ -6,8 +6,9 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from sqlalchemy import select
 
-from app import events
+from app import events, ratelimit
 from app.api.deps import CurrentUser, require_manager
+from app.config import settings
 from app.db import SessionLocal
 from app.domain.status import (
     ACTIONS_BY_STATUS,
@@ -55,6 +56,7 @@ def retry(
     user: CurrentUser = Depends(require_manager),
 ):
     """Reprocessa uma nota FAILED (retoma decisão pendente ou checkpoint)."""
+    ratelimit.enforce("retry", user.name, settings.rate_limit_decisions_per_minute)
     with SessionLocal() as session:
         invoice = session.scalar(
             select(Invoice).where(Invoice.id == invoice_id).with_for_update()
@@ -108,6 +110,9 @@ def decide(
     background_tasks: BackgroundTasks,
     user: CurrentUser = Depends(require_manager),
 ):
+    ratelimit.enforce(
+        "decision", user.name, settings.rate_limit_decisions_per_minute
+    )
     with SessionLocal() as session:
         invoice = session.scalar(
             select(Invoice).where(Invoice.id == invoice_id).with_for_update()

@@ -1,7 +1,8 @@
 """Compilação com PostgresSaver e funções de start/resume."""
 
+import logging
+import re
 import threading
-import traceback
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -22,6 +23,10 @@ graph = None
 pool: ConnectionPool | None = None
 # Duas BackgroundTasks no primeiro uso poderiam criar dois pools/grafos.
 _init_lock = threading.Lock()
+logger = logging.getLogger("app.runner")
+
+# Caminhos absolutos (Windows ou POSIX) não devem vazar para o frontend.
+_PATH_RE = re.compile(r"(?:[A-Za-z]:\\[^\s'\"]+|/(?:[^\s'\"]+/)+[^\s'\"]+)")
 
 # Uma decisão "em voo" pode ser reclamada por outro worker depois deste tempo
 # (ex.: processo morreu entre reclamar e aplicar). Evita retomada dupla.
@@ -68,15 +73,25 @@ def config_for(invoice_id: str) -> dict[str, Any]:
     }
 
 
+def _public_error(exc: Exception) -> str:
+    """Mensagem de negócio para o frontend: sem traceback nem caminho interno."""
+    text = " ".join(str(exc).split())
+    text = _PATH_RE.sub("<caminho interno>", text)
+    return (text or "Erro inesperado no processamento.")[:500]
+
+
 def _fail(invoice_id: str, exc: Exception, origin: str) -> None:
-    detail = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__, limit=4))
-    error_message = str(exc)[:1000] or "Erro inesperado."
+    # Detalhes completos ficam no log do servidor, nunca na API/linha do tempo.
+    logger.exception(
+        "Falha no processamento da nota %s (%s)", invoice_id, origin
+    )
+    error_message = _public_error(exc)
     events.log(
         invoice_id,
         origin,
         "error",
         f"Falha na execução: {error_message}",
-        {"traceback": detail[-2000:]},
+        {"error_type": type(exc).__name__},
     )
     events.set_status(invoice_id, "FAILED", error_message=error_message)
 

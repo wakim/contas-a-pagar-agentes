@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from starlette.requests import Request
 
 from app import storage
+from app.api.deps import CurrentUser
 from app.api.invoices import upload_invoice
 from app.main import app
 
@@ -81,6 +82,7 @@ def test_content_length_above_limit_is_rejected_early():
             _request(storage.MAX_BYTES + storage.MAX_MULTIPART_OVERHEAD + 1),
             BackgroundTasks(),
             upload,
+            CurrentUser(name="Ana", role="operator"),
         )
     assert exc.value.status_code == 400
     assert "10 MB" in exc.value.detail

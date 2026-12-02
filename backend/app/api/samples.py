@@ -3,14 +3,14 @@
 import json
 from pathlib import Path
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 
-from app import storage
+from app import ratelimit, storage
+from app.api.deps import CurrentUser, current_user
 from app.api.invoices import submit_bytes
 from app.config import settings
 from app.schemas import InvoiceOut, SampleOut
-
 router = APIRouter(prefix="/api/samples", tags=["samples"])
 
 DESCRIPTIONS = {
@@ -62,6 +62,16 @@ def sample_file(name: str):
 
 
 @router.post("/{name}/submit", response_model=InvoiceOut, status_code=201)
-def submit_sample(name: str, background_tasks: BackgroundTasks):
+def submit_sample(
+    name: str,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    user: CurrentUser = Depends(current_user),
+):
+    ratelimit.enforce(
+        "upload",
+        user.name or (request.client.host if request.client else "anon"),
+        settings.rate_limit_upload_per_minute,
+    )
     path = _safe_path(name)
     return submit_bytes(path.read_bytes(), name, background_tasks)

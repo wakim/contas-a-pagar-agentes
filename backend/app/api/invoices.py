@@ -20,8 +20,9 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
-from app import events, storage
-from app.api.deps import require_manager
+from app import events, ratelimit, storage
+from app.api.deps import CurrentUser, current_user, require_manager
+from app.config import settings
 from app.db import SessionLocal
 from app.domain.status import InvoiceStatus
 from app.graph import runner
@@ -125,7 +126,13 @@ def upload_invoice(
     request: Request,
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
+    user: CurrentUser = Depends(current_user),
 ):
+    ratelimit.enforce(
+        "upload",
+        user.name or (request.client.host if request.client else "anon"),
+        settings.rate_limit_upload_per_minute,
+    )
     reject_oversized_content_length(request)
     try:
         content = storage.read_upload(file)

@@ -25,8 +25,9 @@ def graph_diagram():
 
 @router.post("/api/dev/reset")
 def reset():
+    # Fail-closed: fora de dev a rota nem parece existir (não vaza a superfície).
     if settings.app_env != "dev":
-        raise HTTPException(status_code=403, detail="Reset disponível apenas em APP_ENV=dev.")
+        raise HTTPException(status_code=404, detail="Not Found")
     with SessionLocal() as session:
         for model in (
             InvoiceEvent,
