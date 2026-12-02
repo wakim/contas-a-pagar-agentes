@@ -328,6 +328,15 @@ frontend/
 
 ---
 
+## Backlog de melhorias
+
+A revisão pós-entrega (02/12/2026) está documentada em
+[`IMPROVEMENTS.md`](IMPROVEMENTS.md): correções de confiabilidade (P0),
+arquitetura e observabilidade (P1), frontend/UX (P2) e processo/testes (P3), com
+evidências, critérios de aceite, testes e ordem sugerida por sessão.
+
+---
+
 ## Ideias de exercícios
 
 1. Adicionar um nó de detecção de nota duplicada por número + CNPJ (além do

@@ -223,3 +223,12 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
 - [x] Todas as verificações acima marcadas (ou bloqueios explicados)
 - [x] Resumo ao usuário: o que foi construído, saída dos testes, comandos para subir, decisões e pendências
 - [x] Repositório publicado: <https://github.com/wakim/contas-a-pagar-agentes> (branch `main`)
+
+---
+
+## Pós-entrega — backlog de melhorias
+
+- [ ] Executar o backlog documentado em [`IMPROVEMENTS.md`](IMPROVEMENTS.md)
+  (revisão de 02/12/2026). Ordem sugerida: P0 → CI/testes → P1 → P2 → P3.
+  Este bloco é independente das etapas acima e não altera o estado da entrega
+  original.
