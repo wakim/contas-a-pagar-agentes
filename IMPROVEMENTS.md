@@ -42,7 +42,7 @@ P2 e os demais P3 seguem pendentes.
 | P1-2 | concluído | commit 19f04f3 | 02/12/2026 | Índices, `limit/offset` e `InvoiceListItem` enxuto. |
 | P1-4 | concluído | commit 2920ba6 | 02/12/2026 | `pause_id` explícito e upserts idempotentes (`invoice_id`). |
 | P1-5 | concluído | commit 49b1580 | 02/12/2026 | Dev fail-closed, rate limit, erros sanitizados e expurgo LGPD. |
-| P1-6 | concluído | commit PENDENTE_P16 | 02/12/2026 | Limites de PDF, erros de LLM classificados e fallback manual. |
+| P1-6 | concluído | commit a92141d | 02/12/2026 | Limites de PDF, erros de LLM classificados e fallback manual. |
 
 Acrescente uma linha por item executado (inclusive P1/P2/P3), com data e PR.
 
