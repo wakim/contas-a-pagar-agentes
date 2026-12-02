@@ -38,6 +38,59 @@ def queue():
         return [invoice_out(i) for i in invoices]
 
 
+@router.post("/invoices/{invoice_id}/retry")
+def retry(
+    invoice_id: uuid.UUID,
+    background_tasks: BackgroundTasks,
+    user: CurrentUser = Depends(require_manager),
+):
+    """Reprocessa uma nota FAILED (retoma decisão pendente ou checkpoint)."""
+    with SessionLocal() as session:
+        invoice = session.scalar(
+            select(Invoice).where(Invoice.id == invoice_id).with_for_update()
+        )
+        if invoice is None:
+            raise HTTPException(status_code=404, detail="Nota não encontrada.")
+        if invoice.status != "FAILED":
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "Só é possível reprocessar notas com status FAILED "
+                    f"(status atual: {invoice.status})."
+                ),
+            )
+
+        pending = session.scalar(
+            select(Decision.id)
+            .where(
+                Decision.invoice_id == invoice_id,
+                Decision.applied_at.is_(None),
+            )
+            .order_by(Decision.created_at.asc())
+            .limit(1)
+        )
+        invoice.status = "PROCESSING"
+        invoice.error_message = None
+        invoice.updated_at = datetime.now(timezone.utc)
+        session.flush()
+        events.log(
+            str(invoice_id),
+            "api",
+            "info",
+            f"Reprocessamento solicitado por {user.name}.",
+            {"decided_by": user.name, "decided_by_role": user.role},
+            session=session,
+        )
+
+    if pending:
+        background_tasks.add_task(runner.resume_run, str(invoice_id), str(pending))
+        mode = "resume_decision"
+    else:
+        background_tasks.add_task(runner.start_or_continue, str(invoice_id))
+        mode = "start_or_continue"
+    return {"status": "ok", "invoice_id": str(invoice_id), "mode": mode}
+
+
 @router.post("/invoices/{invoice_id}/decision")
 def decide(
     invoice_id: uuid.UUID,

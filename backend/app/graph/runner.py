@@ -183,24 +183,55 @@ def continue_run(invoice_id: str) -> None:
         _fail(invoice_id, exc, "runner.continue_run")
 
 
-def recover_stuck_invoices(in_background: bool = True) -> int:
-    """Retoma notas presas em PROCESSING depois de uma queda do processo.
+def has_checkpoint(invoice_id: str) -> bool:
+    """Diz se o thread_id já tem checkpoint (para escolher start × continue)."""
+    init_graph()
+    with pool.connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT 1 FROM checkpoints WHERE thread_id = %s LIMIT 1",
+                (str(invoice_id),),
+            )
+            return cur.fetchone() is not None
 
-    Se houver uma decisão humana pendente (`applied_at IS NULL`), reaplica a
-    decisão pelo id — é o outbox. Sem decisão pendente, continua do checkpoint.
+
+def start_or_continue(invoice_id: str) -> None:
+    """Sem checkpoint, começa; com checkpoint, retoma do último nó salvo."""
+    if has_checkpoint(invoice_id):
+        continue_run(invoice_id)
+    else:
+        start_run(invoice_id)
+
+
+def recover_stuck_invoices(in_background: bool = True) -> int:
+    """Retoma notas presas por uma queda do processo.
+
+    - PROCESSING antigas: decisão pendente → outbox; senão → checkpoint.
+    - RECEIVED antigas: o commit do upload aconteceu, mas o start_run não; começa
+      do zero (ou continua, se já houver checkpoint).
     """
-    cutoff = datetime.now(timezone.utc) - timedelta(minutes=2)
+    now = datetime.now(timezone.utc)
     with SessionLocal() as session:
-        invoices = list(
+        processing = list(
             session.scalars(
                 select(Invoice).where(
                     Invoice.status == "PROCESSING",
-                    Invoice.updated_at < cutoff,
+                    Invoice.updated_at < now - timedelta(minutes=2),
                 )
             )
         )
-        jobs: list[tuple[str, str | None]] = []
-        for invoice in invoices:
+        received = list(
+            session.scalars(
+                select(Invoice).where(
+                    Invoice.status == "RECEIVED",
+                    Invoice.updated_at < now - timedelta(minutes=1),
+                )
+            )
+        )
+
+        # (invoice_id, tipo, decision_id)
+        jobs: list[tuple[str, str, str | None]] = []
+        for invoice in processing:
             pending = session.scalar(
                 select(Decision.id)
                 .where(
@@ -210,17 +241,24 @@ def recover_stuck_invoices(in_background: bool = True) -> int:
                 .order_by(Decision.created_at.asc())
                 .limit(1)
             )
-            jobs.append((str(invoice.id), str(pending) if pending else None))
+            if pending:
+                jobs.append((str(invoice.id), "resume", str(pending)))
+            else:
+                jobs.append((str(invoice.id), "continue", None))
+        for invoice in received:
+            jobs.append((str(invoice.id), "received", None))
 
     if not jobs:
         return 0
 
     def run_all() -> None:
-        for invoice_id, decision_id in jobs:
-            if decision_id:
+        for invoice_id, kind, decision_id in jobs:
+            if kind == "resume" and decision_id:
                 resume_run(invoice_id, decision_id)
-            else:
+            elif kind == "continue":
                 continue_run(invoice_id)
+            else:
+                start_or_continue(invoice_id)
 
     if in_background:
         threading.Thread(target=run_all, daemon=True).start()

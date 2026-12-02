@@ -288,8 +288,14 @@ O diagrama acima também é servido por `GET /api/graph` e renderizado na aba
 
 Cada nota é uma `thread_id` do LangGraph. Se o backend cair no meio de um
 processamento, ao subir de novo ele procura notas em `PROCESSING` há mais de
-2 minutos e chama `graph.invoke(None, config)`, continuando do último checkpoint.
-A linha do tempo registra "Execução retomada após reinício.".
+2 minutos e notas em `RECEIVED` há mais de 1 minuto. `RECEIVED` órfã começa do
+zero (ou continua, se já houver checkpoint); `PROCESSING` continua do último
+checkpoint. A linha do tempo registra "Execução retomada após reinício.".
+
+Notas em `FAILED` não são retomadas automaticamente. O gestor pode usar
+`POST /api/admin/invoices/{id}/retry` (ou o botão **Tentar novamente** no
+detalhe): a nota volta para `PROCESSING`, limpa `error_message` e retoma uma
+decisão pendente ou o checkpoint; sem checkpoint, começa do zero.
 
 As decisões do gestor usam um outbox: `decisions.payload` é gravado na mesma
 transação que muda a nota para `PROCESSING` e o grafo é retomado pelo `id` da

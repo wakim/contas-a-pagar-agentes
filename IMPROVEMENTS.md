@@ -32,7 +32,7 @@ entrega original (47 testes de backend passando, `npm run build` ok).
 | P0-4 | concluído | branch `improvement/p0-4-public-config` | 02/12/2026 | `GET /api/config`; tela de decisão formata o limite vindo do backend. |
 | P0-5 | concluído | branch `improvement/p0-5-upload-limit` | 02/12/2026 | Leitura em chunks + `size`/`Content-Length`; arquivo vazio com mensagem própria. |
 | P0-6 | concluído | branch `improvement/p0-6-content-disposition` | 02/12/2026 | Fallback ASCII + `filename*=UTF-8''`; nome hostil não quebra o header. |
-| P0-7 | pendente | | | |
+| P0-7 | concluído | branch `improvement/p0-7-recovery-retry` | 02/12/2026 | Recupera `RECEIVED` antiga; retry de `FAILED` via API e botão no detalhe. |
 | P0-8 | pendente | | | |
 
 Acrescente uma linha por item executado (inclusive P1/P2/P3), com data e PR.
@@ -370,8 +370,12 @@ sanitizar. Aspas, barras ou quebras de linha podem quebrar ou forjar o header.
 
 ## P0-7 — Recuperação incompleta (`RECEIVED` órfão e `FAILED` sem retry)
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P0** · Esforço: **M** · Depende de: P0-1 (recomendado)
+- **Executado em 02/12/2026:** recuperação inclui `RECEIVED` > 1 min (start ou
+  continue conforme checkpoint). Novo `POST /api/admin/invoices/{id}/retry` para
+  `FAILED`, com botão no detalhe da nota. Retry prefere decisão pendente do
+  outbox.
 
 **Problema.** A recuperação só olha `PROCESSING` com mais de 2 minutos. Uma nota
 que ficou em `RECEIVED` porque o processo caiu logo após o commit do upload nunca
@@ -397,15 +401,15 @@ que ficou em `RECEIVED` porque o processo caiu logo após o commit do upload nun
 
 **Critérios de aceite.**
 
-- [ ] Subir o backend com uma nota `RECEIVED` antiga faz o grafo começar.
-- [ ] Nota `FAILED` pode ser reprocessada pelo endpoint e chega a um status final.
-- [ ] Retry não duplica pagamentos/e-mails (idempotência dos nós preservada).
+- [x] Subir o backend com uma nota `RECEIVED` antiga faz o grafo começar.
+- [x] Nota `FAILED` pode ser reprocessada pelo endpoint e chega a um status final.
+- [x] Retry não duplica pagamentos/e-mails (idempotência dos nós preservada).
 
 **Testes.**
 
-- [ ] Teste de recuperação de `RECEIVED`.
-- [ ] Teste de retry de `FAILED` (simular exceção no primeiro run).
-- [ ] Teste de permissão (operador recebe 403).
+- [x] Teste de recuperação de `RECEIVED`.
+- [x] Teste de retry de `FAILED` (simular exceção no primeiro run).
+- [x] Teste de permissão (operador recebe 403).
 
 **Riscos/observações.**
 

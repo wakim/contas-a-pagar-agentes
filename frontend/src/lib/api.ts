@@ -185,6 +185,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  retry: (id: string) =>
+    request<{ status: string; invoice_id: string; mode: string }>(
+      `/api/admin/invoices/${id}/retry`,
+      { method: "POST" },
+    ),
   reset: () => request<{ status: string }>("/api/dev/reset", { method: "POST" }),
   upload: async (file: File): Promise<Invoice> => {
     const user = readUser();

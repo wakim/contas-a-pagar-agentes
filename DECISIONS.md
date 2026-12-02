@@ -288,3 +288,21 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
   sugira outro caminho.
 - `tests/test_content_disposition.py` cobre aspas/CRLF, acentos e o header real
   de uma nota e de um exemplo.
+
+### P0-7 — Recuperação de `RECEIVED` e retry de `FAILED`
+
+- `recover_stuck_invoices` agora trata dois casos: `PROCESSING` antigas (> 2 min)
+  e `RECEIVED` antigas (> 1 min). Para `RECEIVED`, `start_or_continue` consulta a
+  tabela `checkpoints` pelo `thread_id`: sem checkpoint começa do zero
+  (`start_run`); com checkpoint continua (`continue_run`). O limiar de 1 min
+  evita competir com o `BackgroundTasks` de um upload recém-criado.
+- `POST /api/admin/invoices/{id}/retry` (só gestor) aceita apenas `FAILED`,
+  devolve `409` nos outros status, limpa `error_message` e registra quem pediu o
+  reprocessamento. Se houver decisão pendente do outbox, retoma por ela; senão
+  usa `start_or_continue` (checkpoint existente → continue; senão → start).
+- O detalhe da nota mostra **Tentar novamente** quando `status=FAILED` e o
+  usuário é gestor. Não é destrutivo, então não usa `AlertDialog`.
+- `tests/test_recovery_retry.py`: recuperação de `RECEIVED`, existência de
+  checkpoint, retry sem checkpoint, retry com falha simulada na extração
+  (checkpoint) até `SCHEDULED`, 403 para operador e 409 fora de `FAILED`. O
+  pagamento é contado para garantir que o retry não duplica linhas.

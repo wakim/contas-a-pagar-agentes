@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, Gavel, Trash2 } from "lucide-react";
+import { FileText, Gavel, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -51,6 +51,16 @@ function InvoiceDetailPage() {
     refetchInterval: (q) => (isRunning(q.state.data?.status ?? "") ? 2000 : false),
   });
   const graphQuery = useQuery({ queryKey: ["graph"], queryFn: () => api.graph() });
+
+  const retry = useMutation({
+    mutationFn: () => api.retry(invoiceId),
+    onSuccess: () => {
+      toast.success("Reprocessamento iniciado.");
+      void queryClient.invalidateQueries({ queryKey: ["invoice", invoiceId] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-queue-count"] });
+    },
+    onError: (error) => toast.error((error as Error).message),
+  });
 
   const remove = useMutation({
     mutationFn: () => api.deleteInvoice(invoiceId),
@@ -126,6 +136,15 @@ function InvoiceDetailPage() {
                 <AlertDescription>Esta nota está na fila do Admin.</AlertDescription>
               </Alert>
             ))}
+          {invoice.status === "FAILED" && user.role === "manager" && (
+            <Button
+              variant="outline"
+              onClick={() => retry.mutate()}
+              disabled={retry.isPending}
+            >
+              <RotateCcw className="size-4" /> Tentar novamente
+            </Button>
+          )}
           {user.role === "manager" && (
             <Button variant="outline" onClick={() => setDeleteOpen(true)}>
               <Trash2 className="size-4" /> Excluir
