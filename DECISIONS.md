@@ -45,8 +45,9 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
 
 ## Banco e domínio (Etapa 1)
 
-- As tabelas são criadas com `Base.metadata.create_all(engine)` no startup;
-  não há Alembic neste projeto, conforme a especificação.
+- As tabelas eram criadas com `Base.metadata.create_all(engine)` no startup,
+  conforme a especificação original. Isso foi substituído por Alembic no P3-3
+  (ver a seção do backlog mais abaixo); os testes seguem usando `create_all`.
 - Só é validado o CNPJ **numérico** (14 dígitos). O formato alfanumérico da
   Receita Federal fica como melhoria futura.
 - `samples/fixtures.json` é gerado pelo `scripts/seed.py` com semente fixa
@@ -320,3 +321,18 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
   continuidade não depende do objeto em memória.
 - `tests/test_runtime_guards.py`: 8 threads chamando `init_graph` obtêm a mesma
   instância, e o cache limita o tamanho e respeita a ordem LRU, sem rede.
+
+### P3-3 — Alembic
+
+- Adotei **Alembic 1.20.1** como única forma de evoluir o schema em execução.
+  A migração inicial (`backend/alembic/versions/0001_initial.py`) reproduz o
+  schema do P0, incluindo `decisions.claimed_at`, `applied_at` e `applied_error`.
+- O startup (`app.main.lifespan`) chama `run_migrations()`, que executa
+  `alembic upgrade head`. Os testes continuam com `create_all`, no banco
+  `invoices_test`, porque a suíte recria o schema a cada execução.
+- Bancos legados sem `alembic_version` (criados pelo antigo `create_all`) são
+  marcados como `head` com `alembic stamp`, em vez de tentar recriar tabelas.
+- A URL vem de `settings.database_url` (uma única fonte); `alembic.ini` só tem
+  um placeholder. Para rodar à mão: `cd backend && uv run alembic upgrade head`.
+- `tests/test_migrations.py` cria um banco temporário, roda
+  `alembic upgrade head` num subprocesso e confere que as 9 tabelas nascem.

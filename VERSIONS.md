@@ -24,6 +24,7 @@ e as dependências diretas.
 | python-multipart | 0.0.34 |
 | pydantic-settings | 2.16.3 |
 | sqlalchemy | 2.1.9 |
+| alembic | 1.20.1 |
 | psycopg[binary,pool] | 3.3.9 |
 | langgraph | 1.2.25 |
 | langgraph-checkpoint-postgres | 3.2.1 |

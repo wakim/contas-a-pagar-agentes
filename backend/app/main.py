@@ -6,8 +6,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.db import create_all, database_ok
-from app import models  # noqa: F401 — registra as tabelas antes do create_all
+from app.db import database_ok, run_migrations
+from app import models  # noqa: F401 — registra as tabelas antes das migrações
 from app.api import (
     admin,
     dev,
@@ -21,7 +21,8 @@ from app.api import (
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    create_all()
+    # Schema versionado: um banco zerado sobe com `alembic upgrade head`.
+    run_migrations()
     from app.graph import runner
 
     runner.init_graph()

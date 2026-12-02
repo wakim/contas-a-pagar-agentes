@@ -5,7 +5,8 @@ das Etapas 0–7. Ele é autocontido: uma sessão nova consegue executar qualque
 sem depender do histórico do chat.
 
 **Status geral:** **P0 concluído em 02/12/2026** (P0-1 a P0-8; 78 testes de
-backend passando e `npm run build` ok). P1, P2 e P3 continuam pendentes.
+backend passando e `npm run build` ok). **P3-3 concluído em 02/12/2026** (Alembic).
+P1, P2 e os demais P3 seguem pendentes.
 
 **Como usar (agente):**
 
@@ -34,6 +35,7 @@ backend passando e `npm run build` ok). P1, P2 e P3 continuam pendentes.
 | P0-6 | concluído | branch `improvement/p0-6-content-disposition` | 02/12/2026 | Fallback ASCII + `filename*=UTF-8''`; nome hostil não quebra o header. |
 | P0-7 | concluído | branch `improvement/p0-7-recovery-retry` | 02/12/2026 | Recupera `RECEIVED` antiga; retry de `FAILED` via API e botão no detalhe. |
 | P0-8 | concluído | branch `improvement/p0-8-init-model-cache` | 02/12/2026 | Lock com double-check em `init_graph`; LRU de 64 modelos. |
+| P3-3 | concluído | commit aa5afec | 02/12/2026 | Alembic com migração inicial completa e `upgrade head` no startup. |
 
 Acrescente uma linha por item executado (inclusive P1/P2/P3), com data e PR.
 
@@ -1102,8 +1104,11 @@ casos de concorrência, recuperação de decisão e frontend.
 
 ## P3-3 — Alembic
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P3** · Esforço: **M** · Depende de: decisão
+- **Executado em 02/12/2026:** Alembic 1.20.1, migração `0001_initial` com o
+  schema do P0 (incluindo as colunas do outbox), `run_migrations()` no startup e
+  `alembic upgrade head` documentado no README.
 
 **Problema.** `create_all` não altera tabelas existentes; os itens P0-1/P1-1/P1-2
 precisam de mudanças de schema.
@@ -1114,9 +1119,9 @@ para testes, se desejado.
 
 **Critérios de aceite.**
 
-- [ ] Banco zerado sobe com `alembic upgrade head`.
-- [ ] Mudanças de schema futuras têm migração versionada.
-- [ ] Testes continuam usando o banco de teste.
+- [x] Banco zerado sobe com `alembic upgrade head`.
+- [x] Mudanças de schema futuras têm migração versionada.
+- [x] Testes continuam usando o banco de teste.
 
 ---
 

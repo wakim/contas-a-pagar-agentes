@@ -81,11 +81,15 @@ podman compose up -d
 cd backend
 uv sync
 cp .env.example .env          # no PowerShell: Copy-Item .env.example .env
+uv run alembic upgrade head   # cria/atualiza o schema (o startup também roda)
 uv run python scripts/seed.py
 uv run python scripts/generate_samples.py
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
+- O schema é versionado com **Alembic**. `uv run alembic upgrade head` cria um
+  banco zerado; o startup da API repete a migração de forma idempotente. Para uma
+  nova migração: `uv run alembic revision --autogenerate -m "descricao"`.
 - `seed.py` é idempotente e cria 4 fornecedores e 4 pedidos fictícios.
 - `generate_samples.py` gera os 6 PDFs em `backend/samples/`.
 - Health check: <http://localhost:8000/api/health> deve devolver
@@ -340,7 +344,8 @@ frontend/
 - PDFs escaneados (sem texto) não são suportados; a nota é rejeitada com motivo.
 - Só CNPJ numérico é validado (o alfanumérico da Receita é melhoria futura).
 - O envio de e-mail é **simulado**; nenhum e-mail sai de verdade.
-- As tabelas são criadas com `create_all` (sem Alembic).
+- O schema é criado por migrações Alembic (`backend/alembic/`); os testes
+  continuam usando `create_all` num banco separado (`invoices_test`).
 - A rodada com LLM real foi validada com o plano OpenCode Go; com uma chave do
   plano Zen, troque apenas `OPENCODE_BASE_URL`.
 
