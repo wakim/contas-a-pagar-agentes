@@ -44,3 +44,12 @@ def pdf_path(stored_path: str) -> Path:
 
 def read_upload(file: UploadFile) -> bytes:
     return file.file.read()
+
+
+def delete_pdf(stored_path: str) -> None:
+    """Remove o PDF da nota; caminho inválido ou arquivo ausente não quebra a API."""
+    try:
+        path = pdf_path(stored_path)
+    except ValueError:
+        return
+    path.unlink(missing_ok=True)

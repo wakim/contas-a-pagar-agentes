@@ -151,6 +151,31 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
   extração, envelhecendo `updated_at` em 3 minutos e subindo de novo; a nota
   terminou em `SCHEDULED` a partir do checkpoint.
 
+## Extras pós-entrega: exclusão de notas e pedidos manuais
+
+- **Exclusão definitiva, só para gestor** (`DELETE /api/invoices/{id}`). Ação
+  pedida depois da entrega; segue o mesmo esquema de papéis simulados. O endpoint
+  apaga, na mesma transação, eventos, decisões, pagamento, e-mails e a nota; depois
+  remove o PDF do disco e os checkpoints daquela `thread_id`
+  (`runner.delete_checkpoints`). `checkpoints`, `checkpoint_writes` e
+  `checkpoint_blobs` são apagados só daquela nota, sem afetar as outras.
+- **Notas em `RECEIVED` ou `PROCESSING` não podem ser excluídas (409).** O grafo
+  roda em background; apagar a linha no meio faria os nós tentarem gravar eventos
+  com FK inválida. A mensagem pede para aguardar o processamento terminar.
+- Aproveitei para incluir `checkpoint_blobs` no `reset_checkpoints` do
+  `/api/dev/reset`, que antes truncava só `checkpoints` e `checkpoint_writes`.
+- **Pedido manual** (`POST /api/purchase-orders`, só gestor): fornecedor existente,
+  número único, status `open`/`closed` e pelo menos um item. O total é sempre
+  calculado pela soma dos itens com `ROUND_HALF_UP`, nunca digitado. A UI digita o
+  valor unitário em reais e converte para centavos. `GET /api/suppliers` alimenta o
+  formulário, e `GET /api/purchase-orders` saiu de `dev.py` para o router próprio.
+- **UI:** exclusão com menu de ações na lista e botão no detalhe, sempre com
+  `AlertDialog`; cadastro em um `Dialog` em `/pedidos`, com itens dinâmicos e
+  prévia do total. As duas ações só aparecem para o gestor.
+- **Testes:** `tests/test_management_api.py` cobre criação de pedido (total,
+  duplicado, 403, validação), exclusão (dependentes, arquivo, checkpoint, 403,
+  PROCESSING e 404). Total: 47 testes.
+
 ## Publicação no GitHub (pós-entrega)
 
 - O repositório foi publicado em

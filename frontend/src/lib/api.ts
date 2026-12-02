@@ -103,6 +103,17 @@ export interface DecisionPayload {
   corrected_data?: Record<string, unknown>;
 }
 
+export interface PurchaseOrderCreateInput {
+  number: string;
+  supplier_id: string;
+  status: "open" | "closed";
+  items: Array<{
+    description: string;
+    quantity: string | number;
+    unit_price_cents: number;
+  }>;
+}
+
 export class ApiError extends Error {
   status: number;
   invoiceId?: string;
@@ -140,6 +151,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     throw new ApiError(String(detail ?? "Erro na API."), response.status);
   }
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 
@@ -147,8 +159,16 @@ export const api = {
   listInvoices: (status?: string) =>
     request<Invoice[]>(`/api/invoices${status ? `?status=${encodeURIComponent(status)}` : ""}`),
   getInvoice: (id: string) => request<InvoiceDetail>(`/api/invoices/${id}`),
+  deleteInvoice: (id: string) =>
+    request<void>(`/api/invoices/${id}`, { method: "DELETE" }),
   listSamples: () => request<Sample[]>("/api/samples"),
   purchaseOrders: () => request<PurchaseOrder[]>("/api/purchase-orders"),
+  createPurchaseOrder: (payload: PurchaseOrderCreateInput) =>
+    request<PurchaseOrder>("/api/purchase-orders", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  suppliers: () => request<Supplier[]>("/api/suppliers"),
   adminQueue: () => request<Invoice[]>("/api/admin/queue"),
   graph: () => request<{ mermaid: string }>("/api/graph"),
   submitSample: (name: string) =>

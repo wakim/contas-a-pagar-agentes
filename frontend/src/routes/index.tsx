@@ -1,10 +1,27 @@
 import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { RefreshCw } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { MoreHorizontal, RefreshCw, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Select,
   SelectContent,
@@ -18,6 +35,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { UploadDropzone } from "@/components/UploadDropzone";
 import { api, type Invoice } from "@/lib/api";
 import { formatBRL, formatDateTime, isRunning } from "@/lib/format";
+import { readUser } from "@/lib/user";
 
 export const Route = createFileRoute("/")({ ssr: false, component: InvoicesPage });
 
@@ -41,6 +59,8 @@ function field(invoice: Invoice, key: string): string {
 
 function InvoicesPage() {
   const [filter, setFilter] = useState("all");
+  const [user] = useState(() => readUser());
+  const [pendingDelete, setPendingDelete] = useState<Invoice | null>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const status = filter === "all" ? undefined : filter;
@@ -49,6 +69,20 @@ function InvoicesPage() {
     queryFn: () => api.listInvoices(status),
     refetchInterval: (q) =>
       q.state.data?.some((i) => isRunning(i.status)) ? 2000 : false,
+  });
+
+  const remove = useMutation({
+    mutationFn: (id: string) => api.deleteInvoice(id),
+    onSuccess: () => {
+      toast.success("Nota excluída.");
+      void queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-queue-count"] });
+      setPendingDelete(null);
+    },
+    onError: (error) => {
+      toast.error((error as Error).message);
+      setPendingDelete(null);
+    },
   });
 
   return (
@@ -120,6 +154,7 @@ function InvoicesPage() {
                   <TableHead>Valor</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Data</TableHead>
+                  <TableHead className="w-10" />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -144,6 +179,25 @@ function InvoicesPage() {
                     <TableCell className="text-sm text-muted-foreground">
                       {formatDateTime(invoice.created_at)}
                     </TableCell>
+                    <TableCell onClick={(event) => event.stopPropagation()}>
+                      {user.role === "manager" && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" aria-label="Ações da nota">
+                              <MoreHorizontal className="size-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              className="text-destructive focus:text-destructive"
+                              onSelect={() => setPendingDelete(invoice)}
+                            >
+                              <Trash2 className="size-4" /> Excluir nota
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -151,6 +205,37 @@ function InvoicesPage() {
           )}
         </CardContent>
       </Card>
+
+      <AlertDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open && !remove.isPending) setPendingDelete(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir esta nota?</AlertDialogTitle>
+            <AlertDialogDescription>
+              A nota <strong>{pendingDelete?.original_filename}</strong>, seus eventos,
+              decisões, pagamento/e-mails, o PDF e o checkpoint do grafo serão apagados.
+              Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={remove.isPending}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={remove.isPending}
+              className="bg-destructive text-white hover:bg-destructive/90"
+              onClick={(event) => {
+                event.preventDefault();
+                if (pendingDelete) remove.mutate(pendingDelete.id);
+              }}
+            >
+              {remove.isPending ? "Excluindo..." : "Excluir"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

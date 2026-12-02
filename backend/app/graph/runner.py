@@ -132,4 +132,17 @@ def reset_checkpoints() -> None:
     init_graph()
     with pool.connection() as conn:
         with conn.cursor() as cur:
-            cur.execute("TRUNCATE TABLE checkpoint_writes, checkpoints")
+            cur.execute(
+                "TRUNCATE TABLE checkpoint_writes, checkpoint_blobs, checkpoints"
+            )
+
+
+def delete_checkpoints(invoice_id: str) -> None:
+    """Apaga só os checkpoints de uma nota excluída (thread_id = id da nota)."""
+    init_graph()
+    with pool.connection() as conn:
+        with conn.cursor() as cur:
+            for table in ("checkpoint_writes", "checkpoint_blobs", "checkpoints"):
+                cur.execute(
+                    f"DELETE FROM {table} WHERE thread_id = %s", (str(invoice_id),)
+                )

@@ -1,9 +1,11 @@
 """Modelos Pydantic das respostas da API (dinheiro em centavos)."""
 
 from datetime import date, datetime
-from typing import Any
+from decimal import Decimal
+from typing import Any, Literal
+from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ORMModel(BaseModel):
@@ -91,6 +93,35 @@ class DecisionRequest(BaseModel):
     comment: str | None = None
     email: dict[str, str] | None = None
     corrected_data: dict[str, Any] | None = None
+
+
+class PurchaseOrderItemIn(BaseModel):
+    description: str = Field(min_length=1, max_length=500)
+    quantity: Decimal = Field(gt=0)
+    unit_price_cents: int = Field(ge=0)
+
+    @field_validator("description")
+    @classmethod
+    def strip_description(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("A descrição do item é obrigatória.")
+        return value
+
+
+class PurchaseOrderCreate(BaseModel):
+    number: str = Field(min_length=1, max_length=50)
+    supplier_id: UUID
+    status: Literal["open", "closed"] = "open"
+    items: list[PurchaseOrderItemIn] = Field(min_length=1)
+
+    @field_validator("number")
+    @classmethod
+    def strip_number(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("O número do pedido é obrigatório.")
+        return value
 
 
 class SampleOut(BaseModel):

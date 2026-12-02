@@ -43,7 +43,9 @@ def clean_database():
                 "supplier_emails, invoices RESTART IDENTITY CASCADE"
             )
         )
-        conn.execute(text("TRUNCATE TABLE checkpoint_writes, checkpoints"))
+        conn.execute(
+            text("TRUNCATE TABLE checkpoint_writes, checkpoint_blobs, checkpoints")
+        )
     yield
 
 

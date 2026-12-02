@@ -4,15 +4,31 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import APIRouter, BackgroundTasks, File, HTTPException, Query, UploadFile
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+)
 from fastapi.responses import FileResponse
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app import events, storage
+from app.api.deps import require_manager
 from app.db import SessionLocal
 from app.graph import runner
-from app.models import Invoice
+from app.models import (
+    Decision,
+    Invoice,
+    InvoiceEvent,
+    ScheduledPayment,
+    SupplierEmail,
+)
 from app.schemas import InvoiceDetail, InvoiceOut
 from app.serialize import invoice_detail, invoice_out
 
@@ -107,4 +123,31 @@ def get_invoice_file(invoice_id: uuid.UUID):
         media_type="application/pdf",
         headers={"Content-Disposition": f'inline; filename="{filename}"'},
     )
+
+
+@router.delete(
+    "/{invoice_id}", status_code=204, dependencies=[Depends(require_manager)]
+)
+def delete_invoice(invoice_id: uuid.UUID):
+    """Exclusão definitiva (só gestor): some com nota, dependências, PDF e checkpoint."""
+    with SessionLocal() as session:
+        invoice = session.scalar(
+            select(Invoice).where(Invoice.id == invoice_id).with_for_update()
+        )
+        if invoice is None:
+            raise HTTPException(status_code=404, detail="Nota não encontrada.")
+        if invoice.status in {"RECEIVED", "PROCESSING"}:
+            raise HTTPException(
+                status_code=409,
+                detail="Aguarde o processamento terminar antes de excluir esta nota.",
+            )
+        stored_path = invoice.stored_path
+        for model in (InvoiceEvent, Decision, ScheduledPayment, SupplierEmail):
+            session.execute(delete(model).where(model.invoice_id == invoice.id))
+        session.delete(invoice)
+        session.commit()
+
+    storage.delete_pdf(stored_path)
+    runner.delete_checkpoints(str(invoice_id))
+    return Response(status_code=204)
 

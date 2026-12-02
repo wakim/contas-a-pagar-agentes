@@ -1,10 +1,21 @@
 import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { FileText, Gavel } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FileText, Gavel, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -31,12 +42,30 @@ interface ExtractedItem {
 function InvoiceDetailPage() {
   const { invoiceId } = Route.useParams();
   const [user] = useState(() => readUser());
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: ["invoice", invoiceId],
     queryFn: () => api.getInvoice(invoiceId),
     refetchInterval: (q) => (isRunning(q.state.data?.status ?? "") ? 2000 : false),
   });
   const graphQuery = useQuery({ queryKey: ["graph"], queryFn: () => api.graph() });
+
+  const remove = useMutation({
+    mutationFn: () => api.deleteInvoice(invoiceId),
+    onSuccess: () => {
+      toast.success("Nota excluída.");
+      queryClient.removeQueries({ queryKey: ["invoice", invoiceId] });
+      void queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-queue-count"] });
+      void navigate({ to: "/" });
+    },
+    onError: (error) => {
+      toast.error((error as Error).message);
+      setDeleteOpen(false);
+    },
+  });
 
   if (query.isLoading) return <Skeleton className="h-96 w-full" />;
   if (query.isError || !query.data) {
@@ -83,19 +112,26 @@ function InvoiceDetailPage() {
             )}
           </p>
         </div>
-        {isWaiting(invoice.status) &&
-          (user.role === "manager" ? (
-            <Button asChild>
-              <Link to="/admin/$invoiceId" params={{ invoiceId }}>
-                <Gavel className="size-4" /> Decidir
-              </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {isWaiting(invoice.status) &&
+            (user.role === "manager" ? (
+              <Button asChild>
+                <Link to="/admin/$invoiceId" params={{ invoiceId }}>
+                  <Gavel className="size-4" /> Decidir
+                </Link>
+              </Button>
+            ) : (
+              <Alert className="max-w-sm">
+                <AlertTitle>Aguardando decisão do gestor</AlertTitle>
+                <AlertDescription>Esta nota está na fila do Admin.</AlertDescription>
+              </Alert>
+            ))}
+          {user.role === "manager" && (
+            <Button variant="outline" onClick={() => setDeleteOpen(true)}>
+              <Trash2 className="size-4" /> Excluir
             </Button>
-          ) : (
-            <Alert className="max-w-sm">
-              <AlertTitle>Aguardando decisão do gestor</AlertTitle>
-              <AlertDescription>Esta nota está na fila do Admin.</AlertDescription>
-            </Alert>
-          ))}
+          )}
+        </div>
       </div>
 
       {invoice.error_message && (
@@ -305,6 +341,31 @@ function InvoiceDetailPage() {
           </TabsContent>
         </Tabs>
       </div>
+
+      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir esta nota?</AlertDialogTitle>
+            <AlertDialogDescription>
+              A nota, seus eventos, decisões, pagamento/e-mails, o PDF e o checkpoint do
+              grafo serão apagados. Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={remove.isPending}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={remove.isPending}
+              className="bg-destructive text-white hover:bg-destructive/90"
+              onClick={(event) => {
+                event.preventDefault();
+                remove.mutate();
+              }}
+            >
+              {remove.isPending ? "Excluindo..." : "Excluir"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

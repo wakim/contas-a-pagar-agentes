@@ -166,6 +166,26 @@ propósito para o loop aparecer; a segunda tentativa vem correta.
 
 ---
 
+## Gerenciamento (gestor)
+
+Duas ações ficam disponíveis quando o usuário selecionado é **Bruno (Gestor)**:
+
+- **Excluir nota**: menu de ações na tabela de notas ou botão **Excluir** no
+  detalhe. A exclusão é definitiva e remove a nota, os eventos, as decisões, o
+  pagamento agendado, os e-mails, o PDF em disco e o checkpoint do grafo. Notas em
+  `RECEIVED` ou `PROCESSING` não podem ser excluídas (HTTP 409) para não
+  interromper o grafo no meio da execução.
+- **Novo pedido**: em **Pedidos**, botão **Novo pedido**. Escolha um fornecedor já
+  cadastrado, informe um número único, o status (aberto/fechado) e os itens. O
+  total é calculado pela soma dos itens; os valores unitários são digitados em
+  reais e convertidos para centavos. Número duplicado retorna HTTP 409.
+
+Endpoints novos: `DELETE /api/invoices/{id}`, `GET /api/suppliers`,
+`POST /api/purchase-orders`. Como o resto dos papéis, **isto não é autenticação**:
+o `X-User-Role` só simula quem é o gestor.
+
+---
+
 ## Mock × LLM real (OpenCode)
 
 O padrão é `LLM_PROVIDER=mock`: determinístico, sem rede e sem custo. É o modo dos
@@ -282,7 +302,7 @@ A API responde 403 nas rotas de Admin quando o papel não é `manager`.
 ```
 backend/
   app/
-    api/            upload, admin, samples, dev/reset
+    api/            upload, admin, samples, pedidos, fornecedores, dev/reset
     domain/         CNPJ, validação, conferência nota × pedido, dinheiro
     graph/          estado, nós, arestas, builder e runner
     llm/            schemas, prompts, mock e cliente OpenCode Zen

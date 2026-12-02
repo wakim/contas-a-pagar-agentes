@@ -1,7 +1,39 @@
 """Conversões de linhas SQLAlchemy para os modelos da API."""
 
-from app.models import Invoice
-from app.schemas import InvoiceDetail, InvoiceEventOut, InvoiceOut
+from app.models import Invoice, PurchaseOrder
+from app.schemas import (
+    InvoiceDetail,
+    InvoiceEventOut,
+    InvoiceOut,
+    PurchaseOrderOut,
+)
+
+
+def purchase_order_out(po: PurchaseOrder) -> PurchaseOrderOut:
+    return PurchaseOrderOut(
+        id=str(po.id),
+        number=po.number,
+        status=po.status,
+        total_cents=po.total_cents,
+        created_at=po.created_at,
+        supplier={
+            "id": str(po.supplier.id),
+            "name": po.supplier.name,
+            "cnpj": po.supplier.cnpj,
+            "email": po.supplier.email,
+        }
+        if po.supplier
+        else None,
+        items=[
+            {
+                "id": str(item.id),
+                "description": item.description,
+                "quantity": float(item.quantity),
+                "unit_price_cents": item.unit_price_cents,
+            }
+            for item in po.items
+        ],
+    )
 
 
 def invoice_out(invoice: Invoice) -> InvoiceOut:
@@ -39,31 +71,7 @@ def invoice_detail(invoice: Invoice) -> InvoiceDetail:
     )
     data["purchase_order"] = None
     if invoice.purchase_order:
-        po = invoice.purchase_order
-        data["purchase_order"] = {
-            "id": str(po.id),
-            "number": po.number,
-            "status": po.status,
-            "total_cents": po.total_cents,
-            "created_at": po.created_at,
-            "supplier": {
-                "id": str(po.supplier.id),
-                "name": po.supplier.name,
-                "cnpj": po.supplier.cnpj,
-                "email": po.supplier.email,
-            }
-            if po.supplier
-            else None,
-            "items": [
-                {
-                    "id": str(item.id),
-                    "description": item.description,
-                    "quantity": float(item.quantity),
-                    "unit_price_cents": item.unit_price_cents,
-                }
-                for item in po.items
-            ],
-        }
+        data["purchase_order"] = purchase_order_out(invoice.purchase_order).model_dump()
     data["events"] = [
         InvoiceEventOut(
             id=str(e.id),

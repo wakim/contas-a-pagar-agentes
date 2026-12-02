@@ -11,7 +11,7 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
 - Pode adicionar subtarefas, mas não apague nem reordene as existentes.
 - Para retomar um trabalho interrompido: comece pela primeira tarefa `[ ]` deste arquivo.
 
-**Status geral:** Projeto entregue. Todas as etapas e verificações concluídas, incluindo a rodada com LLM real (OpenCode Go, modelo `deepseek-v4.1-flash`) em 02/12/2026.
+**Status geral:** Projeto entregue. Todas as etapas e verificações concluídas, incluindo a rodada com LLM real (OpenCode Go, modelo `deepseek-v4.1-flash`) em 02/12/2026 e os extras pós-entrega de gerenciamento (exclusão de notas e cadastro manual de pedidos).
 
 ---
 
@@ -196,6 +196,25 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
 **Verificações**
 - [x] Seguindo só o README, com banco zerado (`podman compose down -v`), é possível subir tudo e processar um exemplo
 - [x] `uv run pytest` (41 testes) e `npm run build` passam no estado final
+
+---
+
+## Extras pós-entrega — exclusão de notas e pedidos manuais
+
+- [x] `DELETE /api/invoices/{id}` só para gestor, apagando eventos, decisões, pagamento, e-mails, PDF e checkpoint
+- [x] Bloqueio da exclusão em `RECEIVED`/`PROCESSING` com 409
+- [x] `POST /api/purchase-orders` (gestor) com fornecedor existente, número único e total calculado pelos itens
+- [x] `GET /api/suppliers` para alimentar o formulário de pedido
+- [x] UI: excluir nota pela lista e pelo detalhe, sempre com `AlertDialog`
+- [x] UI: "Novo pedido" em `/pedidos`, com itens dinâmicos, valores em reais e prévia do total
+- [x] `tests/test_management_api.py` cobrindo os dois recursos
+
+**Verificações**
+- [x] `uv run pytest -q` passa (47 testes)
+- [x] `npm run build` sem erros
+- [x] Teste no navegador: criar `PO-UI-TESTE` (R$ 21,00) como gestor, excluir uma nota pela lista e cancelar a exclusão no detalhe
+- [x] Integração HTTP: 403 para operadora, 409 para número duplicado, 204 na exclusão, 404 depois, PDF e checkpoint removidos
+- [x] Nenhum resquício de teste no banco principal (pedido e nota de teste removidos)
 
 ---
 

@@ -3,10 +3,11 @@
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy import select
 
 from app import events
+from app.api.deps import require_manager
 from app.db import SessionLocal
 from app.graph import runner
 from app.llm.schemas import InvoiceExtraction
@@ -22,15 +23,6 @@ ALLOWED_ACTIONS = {
     "WAITING_MANUAL_REVIEW": {"resubmit", "reject"},
 }
 WAITING_STATUSES = tuple(ALLOWED_ACTIONS)
-
-
-def require_manager(x_user_role: str | None = Header(default=None, alias="X-User-Role")) -> None:
-    # Isto NÃO é autenticação de verdade: é só um papel simulado para dev.
-    if x_user_role != "manager":
-        raise HTTPException(
-            status_code=403,
-            detail="Apenas o gestor pode acessar esta área.",
-        )
 
 
 @router.get("/queue", response_model=list[InvoiceOut], dependencies=[Depends(require_manager)])
