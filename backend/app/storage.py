@@ -1,0 +1,46 @@
+"""Salvar e ler PDFs com segurança (nome uuid, nunca o nome original)."""
+
+import hashlib
+import uuid
+from pathlib import Path
+
+from fastapi import UploadFile
+
+from app.config import settings
+
+MAX_BYTES = 10 * 1024 * 1024
+
+
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def validate_pdf(original_filename: str, data: bytes) -> None:
+    if not original_filename.lower().endswith(".pdf"):
+        raise ValueError("Só é permitido enviar arquivos .pdf.")
+    if not data.startswith(b"%PDF"):
+        raise ValueError("O arquivo não é um PDF válido (cabeçalho %PDF ausente).")
+    if len(data) > MAX_BYTES:
+        raise ValueError("O PDF é muito grande; o limite é 10 MB.")
+
+
+def save_pdf(original_filename: str, data: bytes) -> tuple[str, str]:
+    """Devolve (stored_path relativo, sha256)."""
+    validate_pdf(original_filename, data)
+    stored = f"{uuid.uuid4()}.pdf"
+    settings.storage_path.mkdir(parents=True, exist_ok=True)
+    (settings.storage_path / stored).write_bytes(data)
+    return stored, sha256_bytes(data)
+
+
+def pdf_path(stored_path: str) -> Path:
+    """Garante que o caminho fique dentro de STORAGE_DIR (sem path traversal)."""
+    base = settings.storage_path.resolve()
+    path = (base / stored_path).resolve()
+    if base not in path.parents:
+        raise ValueError("Caminho de arquivo inválido.")
+    return path
+
+
+def read_upload(file: UploadFile) -> bytes:
+    return file.file.read()

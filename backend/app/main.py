@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.db import create_all, database_ok
 from app import models  # noqa: F401 — registra as tabelas antes do create_all
+from app.api import admin, dev, invoices, samples
 
 
 @asynccontextmanager
@@ -21,6 +22,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Contas a Pagar", lifespan=lifespan)
+for module in (invoices, admin, samples, dev):
+    app.include_router(module.router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,

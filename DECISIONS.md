@@ -68,6 +68,19 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
   `MOCK_FIRST_ATTEMPT_ERROR=true`, para que o loop extrair → validar apareça
   mesmo sem chave de API.
 
+## API (Etapa 3)
+
+- Os papéis `operator`/`manager` vêm dos headers `X-User-Name` e `X-User-Role`.
+  **Isto não é autenticação de verdade**: qualquer cliente pode enviar o header.
+  Só serve para desenvolvimento; o README deixará isso explícito.
+- O roteiro de verificação existe em `scripts/smoke.sh` (Git Bash/WSL) e também
+  em `scripts/smoke.ps1` (PowerShell), porque o ambiente é Windows. Ambos foram
+  executados com sucesso.
+- Upload duplicado devolve HTTP 409 com `detail` contendo `message` e
+  `invoice_id`, para o frontend linkar a nota existente.
+- `GET /api/graph` expõe o Mermaid gerado pelo próprio grafo compilado, sem
+  duplicar o diagrama no código.
+
 ## A definir nas próximas etapas
 
 (As decisões de modelagem, API e frontend serão registradas aqui.)

@@ -11,7 +11,7 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
 - Pode adicionar subtarefas, mas não apague nem reordene as existentes.
 - Para retomar um trabalho interrompido: comece pela primeira tarefa `[ ]` deste arquivo.
 
-**Status geral:** Etapa 2 concluída (com Plano B de Python 3.14 registrado)
+**Status geral:** Etapa 3 concluída (com Plano B de Python 3.14 registrado)
 
 ---
 
@@ -101,23 +101,23 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
 
 ## Etapa 3 — API
 
-- [ ] `app/storage.py` (salvar com nome uuid, ler com segurança)
-- [ ] `app/schemas.py` com os modelos de resposta
-- [ ] `POST /api/invoices` com validações, sha256 e 409 em duplicado
-- [ ] `GET /api/invoices`, `GET /api/invoices/{id}`, `GET /api/invoices/{id}/file`
-- [ ] Execução em segundo plano com `BackgroundTasks`
-- [ ] Checagem de papel pelos headers `X-User-Name` e `X-User-Role`
-- [ ] `GET /api/admin/queue`
-- [ ] `POST /api/admin/invoices/{id}/decision` com ações permitidas e `SELECT ... FOR UPDATE` (seção 9)
-- [ ] `GET /api/samples`, `GET /api/samples/{name}/file`, `POST /api/samples/{name}/submit`
-- [ ] `GET /api/purchase-orders` e `GET /api/graph`
-- [ ] `POST /api/dev/reset` só com `APP_ENV=dev`
-- [ ] `backend/scripts/smoke.sh` com o roteiro da verificação
+- [x] `app/storage.py` (salvar com nome uuid, ler com segurança)
+- [x] `app/schemas.py` com os modelos de resposta
+- [x] `POST /api/invoices` com validações, sha256 e 409 em duplicado
+- [x] `GET /api/invoices`, `GET /api/invoices/{id}`, `GET /api/invoices/{id}/file`
+- [x] Execução em segundo plano com `BackgroundTasks`
+- [x] Checagem de papel pelos headers `X-User-Name` e `X-User-Role`
+- [x] `GET /api/admin/queue`
+- [x] `POST /api/admin/invoices/{id}/decision` com ações permitidas e `SELECT ... FOR UPDATE` (seção 9)
+- [x] `GET /api/samples`, `GET /api/samples/{name}/file`, `POST /api/samples/{name}/submit`
+- [x] `GET /api/purchase-orders` e `GET /api/graph`
+- [x] `POST /api/dev/reset` só com `APP_ENV=dev`
+- [x] `backend/scripts/smoke.sh` com o roteiro da verificação (+ `smoke.ps1`)
 
 **Verificações**
-- [ ] `smoke.sh` passa: reset → exemplo 02 → `WAITING_APPROVAL` → 403 como operador → aprovar como gestor → `SCHEDULED`
-- [ ] Reenviar o mesmo PDF retorna 409
-- [ ] Enviar um arquivo que não é PDF retorna 400 ou 422 com mensagem em pt-BR
+- [x] `smoke.ps1` passa: reset → exemplo 02 → `WAITING_APPROVAL` → 403 como operador → aprovar como gestor → `SCHEDULED`
+- [x] Reenviar o mesmo PDF retorna 409
+- [x] Enviar um arquivo que não é PDF retorna 400 com mensagem em pt-BR
 
 ---
 

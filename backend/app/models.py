@@ -86,6 +86,15 @@ class Invoice(Base):
 
     supplier: Mapped[Supplier | None] = relationship()
     purchase_order: Mapped[PurchaseOrder | None] = relationship()
+    events: Mapped[list["InvoiceEvent"]] = relationship(
+        back_populates="invoice", cascade="all, delete-orphan"
+    )
+    supplier_emails: Mapped[list["SupplierEmail"]] = relationship(
+        cascade="all, delete-orphan"
+    )
+    scheduled_payment: Mapped["ScheduledPayment | None"] = relationship(
+        uselist=False, cascade="all, delete-orphan"
+    )
 
 
 class InvoiceEvent(Base):
@@ -100,6 +109,8 @@ class InvoiceEvent(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=datetime.now
     )
+
+    invoice: Mapped[Invoice] = relationship(back_populates="events")
 
 
 class Decision(Base):
