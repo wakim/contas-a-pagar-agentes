@@ -65,7 +65,7 @@ export interface Supplier {
 export interface PurchaseOrderItem {
   id: string;
   description: string;
-  quantity: number;
+  quantity: string | number;
   unit_price_cents: number;
 }
 

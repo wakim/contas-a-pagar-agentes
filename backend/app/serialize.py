@@ -36,7 +36,7 @@ def purchase_order_out(po: PurchaseOrder) -> PurchaseOrderOut:
             {
                 "id": str(item.id),
                 "description": item.description,
-                "quantity": float(item.quantity),
+                "quantity": item.quantity,
                 "unit_price_cents": item.unit_price_cents,
             }
             for item in po.items

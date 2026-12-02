@@ -56,6 +56,12 @@ def test_after_match_all_branches():
     assert after_match({"match_result": "divergence"}) == "draft_supplier_email"
     assert after_match({"match_result": "supplier_not_found"}) == "manual_review"
     assert after_match({"match_result": "po_not_found"}) == "manual_review"
+    # Valor inesperado ou review_reason nunca caem em pagamento automático.
+    assert after_match({"match_result": "inesperado"}) == "manual_review"
+    assert (
+        after_match({"match_result": "match", "review_reason": "vencimento"})
+        == "manual_review"
+    )
 
 
 def test_after_manager_approval():

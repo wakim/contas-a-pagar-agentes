@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     max_pdf_chars: int = 200_000
     llm_transient_retries: int = 1
     llm_retry_backoff_ms: int = 250
+    # Regras de negócio configuráveis (P1-7).
+    unit_price_tolerance_bps: int = 50  # 50 bps = 0,5%
+    total_tolerance_cents: int = 5
+    max_invoice_age_days: int = 365
 
     @property
     def storage_path(self) -> Path:

@@ -398,6 +398,24 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
 - `tests/test_upload_limit.py` foi ajustado para a nova dependência de usuário no
   upload.
 
+### P1-7 — Modelagem e regras de negócio
+
+- `PurchaseOrderItem.quantity` agora é `Mapped[Decimal]` de ponta a ponta; o
+  schema `PurchaseOrderItemOut` também usa `Decimal` (sem `float`) e o frontend
+  aceita `string | number`.
+- Tolerâncias saíram do código para `Settings`: `UNIT_PRICE_TOLERANCE_BPS`
+  (padrão 50 = 0,5%), `TOTAL_TOLERANCE_CENTS` (5) e `MAX_INVOICE_AGE_DAYS` (365).
+  O matching compara `abs(unit-po)*10000 > po*bps`, sem divisão em float.
+- Decisões de negócio registradas no README e testadas:
+  - item do pedido ausente na nota → divergência `item_missing_in_invoice`;
+  - vencimento no passado → `review_reason` e revisão manual;
+  - duplicidade por `(CNPJ, número)` → evento de **aviso**, sem bloqueio (pode
+    ser uma segunda via legítima);
+  - `match_result` inesperado → `manual_review` (nunca `schedule_payment`).
+- `tests/test_matching.py` cobre item ausente, tolerâncias configuráveis,
+  duplicidade de negócio e vencimento no passado; `test_routes.py` cobre o
+  `match_result` inesperado e o `review_reason`.
+
 ### P1-6 — Robustez de PDF e LLM
 
 - `load_pdf_text` limita páginas (`MAX_PDF_PAGES=20`) e caracteres

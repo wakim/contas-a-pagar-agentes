@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import date, datetime, timezone
+from decimal import Decimal
 
 from sqlalchemy import (
     CheckConstraint,
@@ -80,7 +81,7 @@ class PurchaseOrderItem(Base):
         ForeignKey("purchase_orders.id"), nullable=False
     )
     description: Mapped[str] = mapped_column(Text, nullable=False)
-    quantity: Mapped[float] = mapped_column(Numeric(12, 3), nullable=False)
+    quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
     unit_price_cents: Mapped[int] = mapped_column(Integer, nullable=False)
 
     purchase_order: Mapped[PurchaseOrder] = relationship(back_populates="items")

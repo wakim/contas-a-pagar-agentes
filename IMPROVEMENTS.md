@@ -5,10 +5,10 @@ das Etapas 0–7. Ele é autocontido: uma sessão nova consegue executar qualque
 sem depender do histórico do chat.
 
 **Status geral:** **P0 concluído em 02/12/2026** (P0-1 a P0-8; 78 testes de
-backend passando e `npm run build` ok). **P3-3 e P1-1/P1-2/P1-4/P1-5/P1-6
+backend passando e `npm run build` ok). **P3-3 e P1-1/P1-2/P1-4/P1-5/P1-6/P1-7
 concluídos em 02/12/2026** (Alembic; enums/máquina de estados; índices/paginação;
-idempotência explícita; segurança/privacidade; robustez de PDF/LLM). P1 restante,
-P2 e os demais P3 seguem pendentes.
+idempotência explícita; segurança/privacidade; robustez de PDF/LLM; regras de
+negócio). P1-3 (observabilidade) e P2/P3 restantes seguem pendentes.
 
 **Como usar (agente):**
 
@@ -43,6 +43,7 @@ P2 e os demais P3 seguem pendentes.
 | P1-4 | concluído | commit 2920ba6 | 02/12/2026 | `pause_id` explícito e upserts idempotentes (`invoice_id`). |
 | P1-5 | concluído | commit 49b1580 | 02/12/2026 | Dev fail-closed, rate limit, erros sanitizados e expurgo LGPD. |
 | P1-6 | concluído | commit a92141d | 02/12/2026 | Limites de PDF, erros de LLM classificados e fallback manual. |
+| P1-7 | concluído | commit PENDENTE_P17 | 02/12/2026 | Decimal, tolerâncias configuráveis e regras de duplicidade/vencimento. |
 
 Acrescente uma linha por item executado (inclusive P1/P2/P3), com data e PR.
 
@@ -765,8 +766,11 @@ o texto do PDF entra no prompt sem defesa explícita contra injeção.
 
 ## P1-7 — Modelagem e regras de negócio
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P1** · Esforço: **M** · Depende de: decisões de negócio
+- **Executado em 02/12/2026:** `quantity` em `Decimal`, tolerâncias em Settings,
+  `item_missing_in_invoice`, vencimento no passado → revisão manual, duplicidade
+  por CNPJ+número como aviso e `match_result` inesperado → revisão manual.
 
 **Problema.** Há inconsistências de tipo e regras fixas espalhadas; alguns casos
 de negócio não são cobertos.
@@ -796,15 +800,15 @@ de negócio não são cobertos.
 
 **Critérios de aceite.**
 
-- [ ] `quantity` é `Decimal` de ponta a ponta.
-- [ ] Tolerâncias configuráveis e testadas.
-- [ ] Casos de negócio acima têm comportamento definido e testado.
-- [ ] Nenhum `float` em dinheiro/quantidade.
+- [x] `quantity` é `Decimal` de ponta a ponta.
+- [x] Tolerâncias configuráveis e testadas.
+- [x] Casos de negócio acima têm comportamento definido e testado.
+- [x] Nenhum `float` em dinheiro/quantidade.
 
 **Testes.**
 
-- [ ] Testes de matching para item ausente e vencimento no passado.
-- [ ] Teste de duplicidade por chave de negócio.
+- [x] Testes de matching para item ausente e vencimento no passado.
+- [x] Teste de duplicidade por chave de negócio.
 
 ---
 

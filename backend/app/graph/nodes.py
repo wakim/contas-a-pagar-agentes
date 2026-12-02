@@ -162,8 +162,10 @@ def validate_extraction(state: dict) -> dict:
 def match_purchase_order(state: dict) -> dict:
     """Confere nota × pedido no ERP simulado. Sem IA: só regras e SQL."""
     invoice_id = state["invoice_id"]
+    extracted = state.get("extracted") or {}
     with SessionLocal() as session:
-        result = matching.match(session, state.get("extracted") or {})
+        result = matching.match(session, extracted)
+        duplicate_id = matching.find_business_duplicate(session, invoice_id, extracted)
         invoice = _invoice(session, invoice_id)
         if invoice:
             invoice.supplier_id = (
@@ -186,13 +188,42 @@ def match_purchase_order(state: dict) -> dict:
             },
             session=session,
         )
-    return {
+        if duplicate_id:
+            # Duplicidade de negócio (CNPJ + número): avisa, mas não bloqueia.
+            events.log(
+                invoice_id,
+                "match_purchase_order",
+                "warning",
+                "Possível nota duplicada: já existe outra nota com o mesmo CNPJ "
+                "e número.",
+                {"duplicate_invoice_id": str(duplicate_id)},
+                session=session,
+            )
+
+    review_reason = ""
+    due_raw = extracted.get("due_date")
+    if due_raw:
+        try:
+            due = date.fromisoformat(str(due_raw)[:10])
+        except ValueError:
+            due = None
+        if due is not None and due < date.today():
+            review_reason = (
+                f"Vencimento ({due.isoformat()}) está no passado; "
+                "encaminhado para revisão manual."
+            )
+
+    output = {
         "match_result": result.result,
         "supplier_id": result.supplier_id,
         "purchase_order_id": result.purchase_order_id,
         "divergences": result.divergences,
         "match_reason": result.reason or "",
     }
+    if review_reason:
+        output["review_reason"] = review_reason
+        events.log(invoice_id, "match_purchase_order", "warning", review_reason)
+    return output
 
 
 def schedule_payment(state: dict) -> dict:

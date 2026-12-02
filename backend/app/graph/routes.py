@@ -24,11 +24,17 @@ def after_validate(state: dict) -> str:
 
 
 def after_match(state: dict) -> str:
+    if state.get("review_reason"):
+        return "manual_review"
     result = state.get("match_result")
     if result in ("supplier_not_found", "po_not_found"):
         return "manual_review"
     if result == "divergence":
         return "draft_supplier_email"
+    # Só "match" segue para pagamento/aprovação. Qualquer valor inesperado é
+    # tratado como revisão manual, nunca como pagamento automático.
+    if result != "match":
+        return "manual_review"
     total = int((state.get("extracted") or {}).get("total_cents") or 0)
     if total > settings.approval_threshold_cents:
         return "manager_approval"

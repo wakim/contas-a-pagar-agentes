@@ -257,6 +257,20 @@ Notas importantes:
 - O detalhe carrega fornecedor, pedido com itens, eventos, e-mail e pagamento em
   um número previsível de queries (`selectinload`).
 
+## Regras de negócio (P1-7)
+
+- **Duplicidade de negócio:** o `sha256` pega o mesmo arquivo; além dele, o
+  `match_purchase_order` procura outra nota com o mesmo `(CNPJ do emitente,
+  número da nota)` e grava um evento de aviso ("Possível nota duplicada"), sem
+  bloquear o fluxo — a decisão continua humana.
+- **Itens do pedido ausentes na nota:** geram a divergência
+  `item_missing_in_invoice` e seguem para o e-mail ao fornecedor.
+- **Vencimento no passado:** a nota vai para revisão manual
+  (`review_reason`), sem agendar pagamento.
+- **Tolerâncias configuráveis:** `UNIT_PRICE_TOLERANCE_BPS` (padrão 50 = 0,5%),
+  `TOTAL_TOLERANCE_CENTS` (5) e `MAX_INVOICE_AGE_DAYS` (365). Qualquer
+  `match_result` fora de `match`/`divergence`/`*_not_found` cai em revisão manual.
+
 ---
 
 ## Onde está o loop e onde está o grafo

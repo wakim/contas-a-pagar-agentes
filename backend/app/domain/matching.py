@@ -4,12 +4,14 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 import unicodedata
+import uuid
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.domain.cnpj import only_digits
-from app.models import PurchaseOrder, PurchaseOrderItem, Supplier
+from app.models import Invoice, PurchaseOrder, PurchaseOrderItem, Supplier
 
 
 @dataclass
@@ -25,6 +27,30 @@ def normalize_description(text: str) -> str:
     without_accents = unicodedata.normalize("NFKD", text or "")
     ascii_text = "".join(ch for ch in without_accents if not unicodedata.combining(ch))
     return " ".join(ascii_text.lower().split())
+
+
+def find_business_duplicate(
+    session: Session, invoice_id: str | uuid.UUID, extracted: dict
+) -> uuid.UUID | None:
+    """Duplicidade de negócio: mesmo (CNPJ do emitente, número da nota).
+
+    O `sha256` só pega o mesmo arquivo; uma segunda via reescaneada passa. Aqui
+    só sinalizamos (evento de aviso), sem bloquear: a nota pode ser uma via
+    legítima e a decisão continua humana.
+    """
+    cnpj = only_digits(str(extracted.get("supplier_cnpj") or ""))
+    number = str(extracted.get("document_number") or "").strip()
+    if not cnpj or not number:
+        return None
+    return session.scalar(
+        select(Invoice.id)
+        .where(
+            Invoice.id != uuid.UUID(str(invoice_id)),
+            Invoice.extracted_data["supplier_cnpj"].astext == cnpj,
+            Invoice.extracted_data["document_number"].astext == number,
+        )
+        .limit(1)
+    )
 
 
 def match(session: Session, extracted: dict) -> MatchResult:
@@ -68,6 +94,7 @@ def match(session: Session, extracted: dict) -> MatchResult:
         )
     }
 
+    matched_keys: set[str] = set()
     for item in extracted.get("items") or []:
         if not isinstance(item, dict):
             continue
@@ -79,6 +106,7 @@ def match(session: Session, extracted: dict) -> MatchResult:
                 {"type": "item_not_in_po", "description": description}
             )
             continue
+        matched_keys.add(key)
 
         qty = Decimal(str(item.get("quantity") or 0))
         po_qty = Decimal(str(po_item.quantity))
@@ -94,7 +122,12 @@ def match(session: Session, extracted: dict) -> MatchResult:
 
         unit = int(item.get("unit_price_cents") or 0)
         po_unit = int(po_item.unit_price_cents)
-        if po_unit and abs(unit - po_unit) / Decimal(po_unit) > Decimal("0.005"):
+        # Tolerância em basis points (50 bps = 0,5%), configurável.
+        if (
+            po_unit
+            and abs(unit - po_unit) * 10_000
+            > po_unit * settings.unit_price_tolerance_bps
+        ):
             divergences.append(
                 {
                     "type": "unit_price",
@@ -104,8 +137,19 @@ def match(session: Session, extracted: dict) -> MatchResult:
                 }
             )
 
+    # Itens do pedido que não aparecem na nota também são divergência.
+    for key, po_item in po_items.items():
+        if key not in matched_keys:
+            divergences.append(
+                {
+                    "type": "item_missing_in_invoice",
+                    "description": po_item.description,
+                    "po_quantity": str(po_item.quantity),
+                }
+            )
+
     invoice_total = int(extracted.get("total_cents") or 0)
-    if abs(invoice_total - int(order.total_cents)) > 5:
+    if abs(invoice_total - int(order.total_cents)) > settings.total_tolerance_cents:
         divergences.append(
             {
                 "type": "total",

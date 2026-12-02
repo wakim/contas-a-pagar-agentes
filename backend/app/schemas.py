@@ -22,7 +22,7 @@ class SupplierOut(ORMModel):
 class PurchaseOrderItemOut(ORMModel):
     id: str
     description: str
-    quantity: float
+    quantity: Decimal
     unit_price_cents: int
 
 

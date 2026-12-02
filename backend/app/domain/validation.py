@@ -6,6 +6,7 @@ As mensagens voltam para o LLM como feedback do loop, por isso são específicas
 from datetime import date, datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
 
+from app.config import settings
 from app.domain.cnpj import is_valid_cnpj, only_digits
 from app.domain.money import format_brl
 
@@ -87,7 +88,7 @@ def validate(extracted: dict) -> list[str]:
             f"mas o total extraído é {format_brl(invoice_total)}."
         )
 
-    # Regra 5: data de emissão nem no futuro nem com mais de 365 dias.
+    # Regra 5: data de emissão nem no futuro nem além da idade máxima configurada.
     today = date.today()
     issue = _as_date(extracted.get("issue_date"))
     if extracted.get("issue_date") and issue is None:
@@ -95,8 +96,10 @@ def validate(extracted: dict) -> list[str]:
     elif issue is not None:
         if issue > today:
             errors.append("A data de emissão não pode estar no futuro.")
-        if issue < today - timedelta(days=365):
-            errors.append("A data de emissão é anterior a 365 dias.")
+        if issue < today - timedelta(days=settings.max_invoice_age_days):
+            errors.append(
+                f"A data de emissão é anterior a {settings.max_invoice_age_days} dias."
+            )
 
     # Regra 6: vencimento não pode ser anterior à emissão.
     due = _as_date(extracted.get("due_date"))
