@@ -38,7 +38,7 @@ P2 e os demais P3 seguem pendentes.
 | P0-8 | concluído | branch `improvement/p0-8-init-model-cache` | 02/12/2026 | Lock com double-check em `init_graph`; LRU de 64 modelos. |
 | P3-3 | concluído | commit 11f58fd | 02/12/2026 | Alembic com migração inicial completa e `upgrade head` no startup. |
 | P1-1 | concluído | commit 7e42691 | 02/12/2026 | StrEnums, CHECK constraints e máquina de estados única. |
-| P1-2 | concluído | commit PENDENTE_P12 | 02/12/2026 | Índices, `limit/offset` e `InvoiceListItem` enxuto. |
+| P1-2 | concluído | commit 19f04f3 | 02/12/2026 | Índices, `limit/offset` e `InvoiceListItem` enxuto. |
 
 Acrescente uma linha por item executado (inclusive P1/P2/P3), com data e PR.
 
