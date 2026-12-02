@@ -1256,17 +1256,29 @@ em A1 (P0-1/P0-2/P0-3), A2 (P0-4/P0-5/P0-6) e A3 (P0-7/P0-8).
 
 Registrar em `DECISIONS.md` quando decidido:
 
-- [ ] **Autenticação:** manter o modo demo com HMAC ou introduzir JWT/OIDC?
-- [ ] **Worker:** manter `BackgroundTasks` ou adotar fila? Qual?
-- [ ] **Migrações:** adotar Alembic agora (recomendado antes de P0-1/P1-1/P1-2)?
-- [ ] **Retenção/PII:** por quanto tempo guardar PDFs, eventos e e-mails? O que é
+- [x] **Autenticação:** manter o modo demo com HMAC ou introduzir JWT/OIDC?
+      Decidido: manter headers no modo demo (documentado); produção deve usar
+      sessão/OIDC ou proxy autenticado.
+- [x] **Worker:** manter `BackgroundTasks` ou adotar fila? Qual?
+      Decidido: manter `BackgroundTasks` no escopo didático; P3-4 descartado.
+- [x] **Migrações:** adotar Alembic agora (recomendado antes de P0-1/P1-1/P1-2)?
+      Decidido: Alembic adotado (P3-3).
+- [x] **Retenção/PII:** por quanto tempo guardar PDFs, eventos e e-mails? O que é
       enviado ao provedor LLM?
-- [ ] **Duplicidade de negócio:** bloquear ou apenas avisar?
-- [ ] **Itens do pedido ausentes na nota:** divergência ou ignorar?
-- [ ] **Vencimento no passado:** pagar hoje, bloquear ou revisão manual?
-- [ ] **Observabilidade:** logs estruturados apenas, LangSmith ou OTel?
-- [ ] **Política para `match_result` inesperado:** `manual_review` (recomendado)
+      Decidido: 180 dias (`RETENTION_DAYS`) e `scripts/purge.py`; o texto integral
+      do PDF é enviado ao LLM (sem redação automática).
+- [x] **Duplicidade de negócio:** bloquear ou apenas avisar?
+      Decidido: apenas avisar (evento), sem bloquear.
+- [x] **Itens do pedido ausentes na nota:** divergência ou ignorar?
+      Decidido: divergência `item_missing_in_invoice`.
+- [x] **Vencimento no passado:** pagar hoje, bloquear ou revisão manual?
+      Decidido: revisão manual.
+- [x] **Observabilidade:** logs estruturados apenas, LangSmith ou OTel?
+      Decidido: logs com a stdlib (inclusive traceback no servidor); tracing
+      opcional fica como evolução (P1-3 fora desta sessão).
+- [x] **Política para `match_result` inesperado:** `manual_review` (recomendado)
       em vez de cair em `schedule_payment`.
+      Decidido: `manual_review`.
 
 ---
 
