@@ -11,7 +11,7 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
 - Pode adicionar subtarefas, mas não apague nem reordene as existentes.
 - Para retomar um trabalho interrompido: comece pela primeira tarefa `[ ]` deste arquivo.
 
-**Status geral:** Etapa 1 concluída (com Plano B de Python 3.14 registrado)
+**Status geral:** Etapa 2 concluída (com Plano B de Python 3.14 registrado)
 
 ---
 
@@ -35,7 +35,7 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
 - [x] `frontend/.env.example` e cabeçalho com links e seletor de usuário (seção 11)
 
 **Verificações**
-- [x] `docker compose up -d` sobe o Postgres saudável (via shim docker → Podman)
+- [x] `podman compose up -d` sobe o Postgres saudável (Podman, por decisão do usuário)
 - [x] `curl localhost:8000/api/health` responde com `"db": true`
 - [x] `npm run dev` abre `localhost:3000` com o cabeçalho
 - [x] `npm run build` termina sem erro
@@ -67,35 +67,35 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
 ## Etapa 2 — Domínio, LLM e grafo (sem API e sem frontend)
 
 **Domínio**
-- [ ] `domain/validation.py` com as 6 regras e mensagens em pt-BR (seção 7.5)
-- [ ] `domain/matching.py` com fornecedor, pedido, itens e total (seção 7.7)
-- [ ] `tests/test_validation.py` (um teste por regra, caso válido e inválido)
-- [ ] `tests/test_matching.py` (match, divergência de preço, quantidade, item ausente, total, fornecedor e pedido não encontrados)
+- [x] `domain/validation.py` com as 6 regras e mensagens em pt-BR (seção 7.5)
+- [x] `domain/matching.py` com fornecedor, pedido, itens e total (seção 7.7)
+- [x] `tests/test_validation.py` (um teste por regra, caso válido e inválido)
+- [x] `tests/test_matching.py` (match, divergência de preço, quantidade, item ausente, total, fornecedor e pedido não encontrados)
 
 **LLM**
-- [ ] `llm/schemas.py` (seção 8.2)
-- [ ] `llm/prompts.py` (seção 8.3)
-- [ ] `llm/mock.py` com regex e `MOCK_FIRST_ATTEMPT_ERROR` (seção 8.4)
-- [ ] `llm/client.py` com modo mock e modo real via OpenCode Zen + `deepseek-v4.1-flash` (seção 8.1)
-- [ ] Registro de cada chamada como evento `kind="llm"` com duração
+- [x] `llm/schemas.py` (seção 8.2)
+- [x] `llm/prompts.py` (seção 8.3)
+- [x] `llm/mock.py` com regex e `MOCK_FIRST_ATTEMPT_ERROR` (seção 8.4)
+- [x] `llm/client.py` com modo mock e modo real via OpenCode Zen + `deepseek-v4.1-flash` (seção 8.1)
+- [x] Registro de cada chamada como evento `kind="llm"` com duração
 
 **Grafo**
-- [ ] `app/events.py` com `log()` e `set_status()`
-- [ ] `graph/state.py` (seção 7.2)
-- [ ] `graph/routes.py` com as 6 funções de aresta (seção 7.4)
-- [ ] `tests/test_routes.py` cobrindo todos os ramos
-- [ ] `graph/nodes.py` com os 12 nós (seção 7.3)
-- [ ] Nós humanos com `interrupt()` idempotentes (seção 7.8)
-- [ ] `graph/builder.py` com o comentário explicando onde está o loop
-- [ ] `graph/runner.py` com `start_run`, `resume_run` e tratamento de erro → `FAILED` (seção 7.9)
-- [ ] PostgresSaver com pool e `setup()` (seção 7.9)
-- [ ] `scripts/run_graph_cli.py`
-- [ ] `tests/test_graph_end_to_end.py` com os 6 exemplos e as retomadas
+- [x] `app/events.py` com `log()` e `set_status()`
+- [x] `graph/state.py` (seção 7.2)
+- [x] `graph/routes.py` com as 6 funções de aresta (seção 7.4)
+- [x] `tests/test_routes.py` cobrindo todos os ramos
+- [x] `graph/nodes.py` com os 12 nós (seção 7.3)
+- [x] Nós humanos com `interrupt()` idempotentes (seção 7.8)
+- [x] `graph/builder.py` com o comentário explicando onde está o loop
+- [x] `graph/runner.py` com `start_run`, `resume_run` e tratamento de erro → `FAILED` (seção 7.9)
+- [x] PostgresSaver com pool e `setup()` (seção 7.9)
+- [x] `scripts/run_graph_cli.py`
+- [x] `tests/test_graph_end_to_end.py` com os 6 exemplos e as retomadas
 
 **Verificações**
-- [ ] `uv run pytest` passa inteiro
-- [ ] `run_graph_cli.py samples/01_nf_ok_abaixo_limite.pdf` mostra `extract_invoice` duas vezes e termina em `SCHEDULED`
-- [ ] Exemplo 04 mostra 3 tentativas de extração e para em `WAITING_MANUAL_REVIEW`
+- [x] `uv run pytest` passa inteiro (38 testes)
+- [x] `run_graph_cli.py samples/01_nf_ok_abaixo_limite.pdf` mostra `extract_invoice` duas vezes e termina em `SCHEDULED`
+- [x] Exemplo 04 mostra 3 tentativas de extração e para em `WAITING_MANUAL_REVIEW`
 
 ---
 

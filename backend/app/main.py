@@ -13,7 +13,11 @@ from app import models  # noqa: F401 — registra as tabelas antes do create_all
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     create_all()
+    from app.graph import runner
+
+    runner.init_graph()
     yield
+    runner.close_graph()
 
 
 app = FastAPI(title="Contas a Pagar", lifespan=lifespan)

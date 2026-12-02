@@ -4,13 +4,11 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
 
 ## Ambiente (Etapa 0)
 
-- O Docker Desktop **não** estava instalado nem no PATH nesta máquina, apesar do
-  enunciado. Estava disponível o **Podman 6.1.4** (com máquina Hyper-V já
-  rodando). Para que `docker compose up -d` funcione como especificado, criei um
-  pequeno shim `docker.cmd` em `%LOCALAPPDATA%\Programs\bin` que repassa os
-  comandos para o Podman (`docker compose ...` → `podman compose ...`). O
-  `docker-compose.yml` continua sendo um arquivo Compose padrão, compatível com
-  Docker Desktop em outras máquinas.
+- **Decisão do usuário: usar Podman.** O Docker Desktop não estava instalado;
+  o **Podman 6.1.4** já estava disponível (máquina Hyper-V rodando). Todos os
+  comandos de subida do banco usam `podman compose up -d`. O arquivo
+  `docker-compose.yml` continua sendo um Compose padrão, aceito pelo Podman.
+  Um shim temporário `docker.cmd` criado durante a exploração foi removido.
 - O Node.js 26 LTS também não estava instalado. Instalei a versão
   **26.14.0 (Lithium)** em `%LOCALAPPDATA%\Programs\node26` a partir do site
   oficial e coloquei esse diretório no PATH do usuário.
@@ -52,6 +50,23 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
   Receita Federal fica como melhoria futura.
 - `samples/fixtures.json` é gerado pelo `scripts/seed.py` com semente fixa
   (`20261115`), para os PDFs de exemplo e o banco usarem os mesmos CNPJs.
+
+## Grafo e LLM (Etapa 2)
+
+- Confirmei na versão instalada (`langgraph-checkpoint-postgres 3.2.1`) que
+  `PostgresSaver` aceita um `psycopg_pool.ConnectionPool` diretamente
+  (`Conn = psycopg.Connection | ConnectionPool`); a configuração recomendada
+  (`autocommit=True`, `prepare_threshold=0`, `row_factory=dict_row`) foi mantida
+  e `setup()` é chamado uma vez no startup.
+- Os nós com `interrupt()` gravam status e `pending_action` **antes** da pausa,
+  de forma idempotente; o evento "aguardando decisão" só entra na linha do tempo
+  se o status ainda não era o `WAITING_*`. A sessão do banco é fechada antes do
+  `interrupt()`, para não ficar presa durante a espera.
+- Tokens de entrada/saída não são reportados de forma confiável pela saída
+  estruturada do `ChatOpenAI`; os eventos `llm` registram função e duração em ms.
+- O mock troca dois dígitos do total na primeira tentativa quando
+  `MOCK_FIRST_ATTEMPT_ERROR=true`, para que o loop extrair → validar apareça
+  mesmo sem chave de API.
 
 ## A definir nas próximas etapas
 
