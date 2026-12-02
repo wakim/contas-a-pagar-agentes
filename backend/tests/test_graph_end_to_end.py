@@ -55,21 +55,23 @@ def test_sample_01_has_two_extraction_attempts_and_payment(helpers):
     assert payment_of(invoice_id) is not None
 
 
-def test_sample_02_approval_and_rejection(helpers):
+def test_sample_02_approval_and_rejection(helpers, decide):
     make_invoice, status_of = helpers
     invoice_id = make_invoice("02_nf_ok_acima_limite.pdf")
     runner.start_run(invoice_id)
     assert status_of(invoice_id) == "WAITING_APPROVAL"
-    runner.resume_run(invoice_id, {"action": "approve", "comment": "OK"})
+    runner.resume_run(invoice_id, decide(invoice_id, {"action": "approve", "comment": "OK"}))
     assert status_of(invoice_id) == "SCHEDULED"
 
     other = make_invoice("02_nf_ok_acima_limite.pdf")
     runner.start_run(other)
-    runner.resume_run(other, {"action": "reject", "comment": "Fora do orçamento"})
+    runner.resume_run(
+        other, decide(other, {"action": "reject", "comment": "Fora do orçamento"})
+    )
     assert status_of(other) == "REJECTED"
 
 
-def test_pause_event_is_not_duplicated_on_resume(helpers):
+def test_pause_event_is_not_duplicated_on_resume(helpers, decide):
     make_invoice, status_of = helpers
     invoice_id = make_invoice("02_nf_ok_acima_limite.pdf")
     runner.start_run(invoice_id)
@@ -88,22 +90,25 @@ def test_pause_event_is_not_duplicated_on_resume(helpers):
             )
 
     assert pause_events() == 1
-    runner.resume_run(invoice_id, {"action": "approve"})
+    runner.resume_run(invoice_id, decide(invoice_id, {"action": "approve"}))
     assert status_of(invoice_id) == "SCHEDULED"
     assert pause_events() == 1  # o replay do interrupt não duplica o evento
 
 
-def test_sample_03_edited_email_is_sent(helpers):
+def test_sample_03_edited_email_is_sent(helpers, decide):
     make_invoice, status_of = helpers
     invoice_id = make_invoice("03_nf_divergencia_preco.pdf")
     runner.start_run(invoice_id)
     assert status_of(invoice_id) == "WAITING_EMAIL_REVIEW"
     runner.resume_run(
         invoice_id,
-        {
-            "action": "send_email",
-            "email": {"subject": "Assunto editado pelo gestor", "body": "Corpo revisado."},
-        },
+        decide(
+            invoice_id,
+            {
+                "action": "send_email",
+                "email": {"subject": "Assunto editado pelo gestor", "body": "Corpo revisado."},
+            },
+        ),
     )
     assert status_of(invoice_id) == "SUPPLIER_CONTACTED"
     email = email_of(invoice_id)
@@ -112,7 +117,7 @@ def test_sample_03_edited_email_is_sent(helpers):
     assert email.status == "sent_simulated"
 
 
-def test_sample_04_three_attempts_then_manual_correction(helpers):
+def test_sample_04_three_attempts_then_manual_correction(helpers, decide):
     make_invoice, status_of = helpers
     invoice_id = make_invoice("04_nf_total_inconsistente.pdf")
     runner.start_run(invoice_id)
@@ -121,36 +126,41 @@ def test_sample_04_three_attempts_then_manual_correction(helpers):
 
     runner.resume_run(
         invoice_id,
-        {
-            "action": "resubmit",
-            "corrected_data": {
-                "document_number": "000901",
-                "series": "1",
-                "issue_date": (date.today() - timedelta(days=5)).isoformat(),
-                "supplier_name": "Gráfica Aurora Ltda",
-                "supplier_cnpj": json.loads(
-                    (settings.samples_path / "fixtures.json").read_text(encoding="utf-8")
-                )["suppliers"][3]["cnpj"],
-                "purchase_order_number": "PO-1004",
-                "items": [
-                    {
-                        "description": "Cartão de visita couchê (cento)",
-                        "quantity": "500",
-                        "unit_price_cents": 320,
-                        "total_cents": 160000,
-                    }
-                ],
-                "total_cents": 160000,
+        decide(
+            invoice_id,
+            {
+                "action": "resubmit",
+                "corrected_data": {
+                    "document_number": "000901",
+                    "series": "1",
+                    "issue_date": (date.today() - timedelta(days=5)).isoformat(),
+                    "supplier_name": "Gráfica Aurora Ltda",
+                    "supplier_cnpj": json.loads(
+                        (settings.samples_path / "fixtures.json").read_text(encoding="utf-8")
+                    )["suppliers"][3]["cnpj"],
+                    "purchase_order_number": "PO-1004",
+                    "items": [
+                        {
+                            "description": "Cartão de visita couchê (cento)",
+                            "quantity": "500",
+                            "unit_price_cents": 320,
+                            "total_cents": 160000,
+                        }
+                    ],
+                    "total_cents": 160000,
+                },
             },
-        },
+        ),
     )
     assert status_of(invoice_id) == "SCHEDULED"
 
 
-def test_sample_05_manual_reject(helpers):
+def test_sample_05_manual_reject(helpers, decide):
     make_invoice, status_of = helpers
     invoice_id = make_invoice("05_nf_fornecedor_desconhecido.pdf")
     runner.start_run(invoice_id)
     assert status_of(invoice_id) == "WAITING_MANUAL_REVIEW"
-    runner.resume_run(invoice_id, {"action": "reject", "comment": "Fornecedor não cadastrado"})
+    runner.resume_run(
+        invoice_id, decide(invoice_id, {"action": "reject", "comment": "Fornecedor não cadastrado"})
+    )
     assert status_of(invoice_id) == "REJECTED"

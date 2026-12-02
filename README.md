@@ -286,6 +286,13 @@ processamento, ao subir de novo ele procura notas em `PROCESSING` há mais de
 2 minutos e chama `graph.invoke(None, config)`, continuando do último checkpoint.
 A linha do tempo registra "Execução retomada após reinício.".
 
+As decisões do gestor usam um outbox: `decisions.payload` é gravado na mesma
+transação que muda a nota para `PROCESSING` e o grafo é retomado pelo `id` da
+decisão. Se o processo cair entre o commit e a retomada, a recuperação reaplica a
+decisão pendente (`applied_at IS NULL`) sem duplicar eventos. Uma decisão já
+aplicada não é reaplicada por outro worker (`FOR UPDATE SKIP LOCKED` +
+`claimed_at`).
+
 ---
 
 ## Papéis (não é autenticação)

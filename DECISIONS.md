@@ -194,3 +194,30 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
   real foi concluída em 02/12/2026 com a chave do OpenCode Go e o modelo
   `deepseek-v4.1-flash`; o `backend/.env` fica fora do git e `LLM_PROVIDER=real`
   é a configuração usada para a validação (os testes continuam com o mock).
+
+## Backlog de melhorias — P0 (02/12/2026)
+
+### P0-1 — Outbox de decisões humanas
+
+- A tabela `decisions` ganhou `claimed_at`, `applied_at` e `applied_error`.
+  `POST /api/admin/invoices/{id}/decision` grava a decisão na mesma transação que
+  muda a nota para `PROCESSING` e agenda `resume_run(invoice_id, decision_id)`.
+  O runner carrega o payload do banco; não existe mais retomada com um dict só em
+  memória.
+- Reclamação atômica da decisão: `SELECT ... FOR UPDATE SKIP LOCKED` + gravação de
+  `claimed_at`. Uma decisão já aplicada (`applied_at`) é ignorada por qualquer
+  outro worker ou task atrasada. Se o processo morrer depois de reclamar, a
+  decisão pode ser reclamada de novo após 10 minutos (`DECISION_CLAIM_TIMEOUT`).
+- `recover_stuck_invoices` procura notas `PROCESSING` com `updated_at` antigo e,
+  para cada uma, aplica a decisão pendente mais antiga (`applied_at IS NULL`) ou
+  chama `continue_run`. Depois de `continue_run`, se o grafo parar de novo em um
+  `interrupt`, o status volta para o `WAITING_*` correspondente ao payload; assim
+  nenhuma nota fica presa em `PROCESSING`.
+- Migração: como o projeto ainda usa `create_all` (Alembic é o P3-3), rodei
+  `ALTER TABLE decisions ADD COLUMN IF NOT EXISTS claimed_at timestamptz`
+  (idem `applied_at` e `applied_error`) nos bancos `invoices` e `invoices_test`.
+  Volumes novos já nascem com as colunas via `create_all`; bancos existentes
+  precisam do mesmo `ALTER` (ou de recriar o volume).
+- Novos testes em `tests/test_decision_outbox.py`: recuperação após `decide` sem
+  `resume_run`, aplicação única da decisão e retomada sem decisão pendente
+  devolvendo a nota para `WAITING_APPROVAL`.

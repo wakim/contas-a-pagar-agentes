@@ -86,9 +86,10 @@ def decide(
         if corrected:
             resume["corrected_data"] = corrected
 
+        decision_id = uuid.uuid4()
         session.add(
             Decision(
-                id=uuid.uuid4(),
+                id=decision_id,
                 invoice_id=invoice_id,
                 action=payload.action,
                 decided_by="Bruno",
@@ -113,6 +114,8 @@ def decide(
             )
         session.commit()
 
-    background_tasks.add_task(runner.resume_run, str(invoice_id), resume)
+    # A decisão já está no banco (outbox): se o processo cair agora, a recuperação
+    # no próximo startup reaplica pelo decision_id, sem depender deste task.
+    background_tasks.add_task(runner.resume_run, str(invoice_id), str(decision_id))
     return {"status": "ok", "invoice_id": str(invoice_id), "action": payload.action}
 

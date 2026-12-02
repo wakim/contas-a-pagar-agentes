@@ -21,7 +21,7 @@ from sqlalchemy import text  # noqa: E402
 from app.config import settings  # noqa: E402
 from app.db import SessionLocal, create_all, engine  # noqa: E402
 from app.graph import runner  # noqa: E402
-from app.models import Invoice  # noqa: E402
+from app.models import Decision, Invoice, utcnow  # noqa: E402
 from scripts import seed  # noqa: E402
 
 
@@ -85,6 +85,30 @@ def status_of(invoice_id: str) -> str:
         return invoice.status if invoice else "NOT_FOUND"
 
 
+def make_decision(invoice_id: str, payload: dict, decided_by: str = "Teste") -> str:
+    """Grava uma decisão no outbox e devolve o id (como faz o endpoint /decision)."""
+    decision_id = uuid.uuid4()
+    with SessionLocal() as session:
+        session.add(
+            Decision(
+                id=decision_id,
+                invoice_id=uuid.UUID(str(invoice_id)),
+                action=str(payload.get("action") or "desconhecida"),
+                decided_by=decided_by,
+                comment=payload.get("comment"),
+                payload=payload,
+                created_at=utcnow(),
+            )
+        )
+        session.commit()
+    return str(decision_id)
+
+
 @pytest.fixture
 def helpers():
     return make_invoice, status_of
+
+
+@pytest.fixture
+def decide():
+    return make_decision

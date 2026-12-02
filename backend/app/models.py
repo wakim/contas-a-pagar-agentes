@@ -130,6 +130,12 @@ class Decision(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow
     )
+    # Outbox de decisões: a decisão é gravada junto com o status PROCESSING e só
+    # depois aplicada ao grafo. Se o processo cair no meio, a recuperação reaplica
+    # pelo id (nunca pelo payload solto em memória).
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    applied_error: Mapped[str | None] = mapped_column(Text)
 
 
 class ScheduledPayment(Base):

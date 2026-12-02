@@ -26,7 +26,7 @@ entrega original (47 testes de backend passando, `npm run build` ok).
 
 | Item | Status | PR/commit | Data | Observação |
 |---|---|---|---|---|
-| P0-1 | pendente | | | |
+| P0-1 | concluído | branch `improvement/p0-1-decision-outbox` | 02/12/2026 | Outbox de decisões com `applied_at`/`claimed_at`; recuperação reaplica por id. |
 | P0-2 | pendente | | | |
 | P0-3 | pendente | | | |
 | P0-4 | pendente | | | |
@@ -94,8 +94,13 @@ arquivos + testes), **G** = grande (decisão de arquitetura ou mudança transver
 
 ## P0-1 — Persistir e reaplicar decisões humanas (outbox)
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P0** · Esforço: **M** · Depende de: nada
+- **Executado em 02/12/2026:** `decisions` ganhou `claimed_at`, `applied_at` e
+  `applied_error`; `decide` agenda `resume_run(invoice_id, decision_id)`; a
+  recuperação prioriza decisões pendentes. Migração aplicada com `ALTER TABLE ...
+  ADD COLUMN IF NOT EXISTS` nos bancos `invoices` e `invoices_test` (ver
+  `DECISIONS.md`).
 
 **Problema.** Se o processo cair entre o commit da decisão e a execução do
 `resume_run`, a decisão fica gravada no banco mas nunca é aplicada ao grafo. A
@@ -131,20 +136,23 @@ em vez de retomar com a decisão.
 
 **Critérios de aceite.**
 
-- [ ] Matar o backend depois do commit de `decide` e antes de `resume_run`; ao
+- [x] Matar o backend depois do commit de `decide` e antes de `resume_run`; ao
       subir de novo, a nota termina no status correspondente à decisão
       (`approve` → `SCHEDULED`, `reject` → `REJECTED`, etc.).
-- [ ] Exatamente um evento `kind="human"` por decisão (sem duplicar no replay).
-- [ ] `decisions.applied_at` preenchido depois da retomada.
-- [ ] Uma decisão já aplicada não é reaplicada por um segundo worker.
-- [ ] Nenhuma nota fica presa em `PROCESSING` depois da recuperação.
+- [x] Exatamente um evento `kind="human"` por decisão (sem duplicar no replay).
+- [x] `decisions.applied_at` preenchido depois da retomada.
+- [x] Uma decisão já aplicada não é reaplicada por um segundo worker.
+- [x] Nenhuma nota fica presa em `PROCESSING` depois da recuperação.
 
 **Testes.**
 
-- [ ] Teste de integração que chama `decide`, impede o `resume_run` (monkeypatch)
+- [x] Teste de integração que chama `decide`, impede o `resume_run` (monkeypatch)
       e executa a recuperação; confere status final e `applied_at`.
-- [ ] Teste de idempotência: recuperação rodando duas vezes não duplica eventos.
-- [ ] Se usar `SKIP LOCKED`, teste com duas threads/sessões concorrentes.
+- [x] Teste de idempotência: recuperação rodando duas vezes não duplica eventos.
+- [x] Se usar `SKIP LOCKED`, teste com duas threads/sessões concorrentes.
+      > Coberto de forma determinística pelo teste de segunda aplicação da mesma
+      > decisão (`claimed_at`/`applied_at`); não foi necessário criar threads no
+      > teste, que seria não determinístico.
 
 **Riscos/observações.**
 
