@@ -337,6 +337,9 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
   um placeholder. Para rodar à mão: `cd backend && uv run alembic upgrade head`.
 - `tests/test_migrations.py` cria um banco temporário, roda
   `alembic upgrade head` num subprocesso e confere que as 9 tabelas nascem.
+- O `alembic/env.py` ignora as tabelas `checkpoint*` no autogenerate: elas são
+  criadas pelo `PostgresSaver.setup()` e não pertencem às migrações da aplicação.
+  Sem esse filtro, `alembic check` acusaria "remover" as tabelas do checkpointer.
 
 ### P1-1 — Enums e máquina de estados
 
@@ -488,3 +491,20 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
   `tests/test_graph_end_to_end.py` cobre payload/erros por tentativa. Build do
   frontend validado; os roteiros manuais de troca de usuário, teclado, PDF,
   progresso, validação e polling estão descritos no README.
+
+### P3-4 — Worker/fila (descartado no escopo didático)
+
+- **Decisão:** manter `BackgroundTasks` no processo web. O que já existe cobre o
+  essencial para o objetivo de aprender loop/graph engineering: outbox de
+  decisões (`claimed_at`/`applied_at`), recuperação de `RECEIVED`/`PROCESSING`,
+  retry de `FAILED`, idempotência (`pause_id`, upserts) e checkpointer
+  `PostgresSaver`. O processamento sobrevive a restart via recuperação no startup.
+- **Por que não fazer agora:** uma fila real exigiria broker/infra nova (Redis,
+  Celery/RQ/pgmq) e mais superfície operacional, sem exercitar melhor o grafo. A
+  regra do `IMPROVEMENTS.md` permite descartar com justificativa.
+- **Trade-offs assumidos:** sem escala horizontal real, sem retry/backoff por job
+  e sem métricas de fila; o processo web e o worker compartilham o mesmo pool.
+- **Caminho de produção (quando fizer sentido):** tabela `jobs` com
+  `SELECT ... FOR UPDATE SKIP LOCKED`, pgmq ou Celery/RQ para jobs; LangGraph
+  Platform/Temporal se a orquestração durável passar a ser requisito. Medir
+  tamanho/idade/falhas da fila e separar o worker do processo HTTP.

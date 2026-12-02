@@ -232,5 +232,7 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
   (revisão de 02/12/2026). Ordem sugerida: P0 → CI/testes → P1 → P2 → P3.
   Este bloco é independente das etapas acima e não altera o estado da entrega
   original.
-  > P0 (P0-1 a P0-8) concluído em 02/12/2026; registro e branches em
-  > `IMPROVEMENTS.md`. P1–P3 seguem pendentes.
+  > P0 (P0-1 a P0-8) concluído em 02/12/2026; P3-3, P1-1/P1-2/P1-4/P1-5/P1-6/P1-7
+  > e P2-1 a P2-9 concluídos em 02/12/2026; P3-4 descartado com justificativa.
+  > Fora do escopo desta rodada: P1-3 (observabilidade), P3-1 (CI) e P3-2
+  > (lacunas de teste). Registro completo em `IMPROVEMENTS.md`.

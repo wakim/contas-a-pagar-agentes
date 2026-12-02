@@ -6,9 +6,9 @@ sem depender do histórico do chat.
 
 **Status geral:** **P0 concluído em 02/12/2026** (P0-1 a P0-8; 78 testes de
 backend passando e `npm run build` ok). **P3-3, P1-1/P1-2/P1-4/P1-5/P1-6/P1-7 e
-P2-1 a P2-9 concluídos em 02/12/2026** (Alembic; enums; listas/paginação;
-idempotência; segurança; robustez; regras de negócio; UX). Pendentes: P1-3
-(observabilidade) e P3-1/P3-2/P3-4.
+P2-1 a P2-9 concluídos em 02/12/2026**; **P3-4 descartado com justificativa**.
+Pendentes nesta sessão: P1-3 (observabilidade), P3-1 (CI) e P3-2 (lacunas de
+teste), fora do escopo pedido.
 
 **Como usar (agente):**
 
@@ -53,6 +53,7 @@ idempotência; segurança; robustez; regras de negócio; UX). Pendentes: P1-3
 | P2-7 | concluído | commit 943f702 | 02/12/2026 | Polling da decisão e reidratação por `pause_id`. |
 | P2-8 | concluído | commit 943f702 | 02/12/2026 | `GET /api/admin/queue/count`. |
 | P2-9 | concluído | commit 943f702 | 02/12/2026 | Payload bruto e histórico por tentativa. |
+| P3-4 | descartado | commit PENDENTE_P34 | 02/12/2026 | Mantido `BackgroundTasks` + outbox; fila fica como caminho de produção. |
 
 Acrescente uma linha por item executado (inclusive P1/P2/P3), com data e PR.
 
@@ -1186,8 +1187,14 @@ para testes, se desejado.
 
 ## P3-4 — Worker/fila para produção
 
-- [ ] Implementar
+- [x] Descartado (escopo didático)
 - Prioridade: **P3** · Esforço: **G** · Depende de: decisão de arquitetura
+- **Decisão em 02/12/2026:** manter `BackgroundTasks` e o outbox/recuperação já
+  existentes. Uma fila de verdade adicionaria broker/infra e uma dependência nova
+  sem benefício para o objetivo didático. Trade-off e caminho de produção
+  registrados em `DECISIONS.md`.
+- **Critérios de aceite:** não aplicáveis a um item descartado (ver justificativa
+  em `DECISIONS.md`).
 
 **Problema.** `BackgroundTasks` prende o processamento ao processo web: sem escala
 horizontal, sem retry por job e sem isolamento. A recuperação mitiga, mas não
