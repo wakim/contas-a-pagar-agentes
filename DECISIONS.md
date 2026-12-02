@@ -39,8 +39,9 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
   aliases de `components.json` de `#/` para `@/`, como pede a especificação.
 - `frontend/.git` (criado pelo CLI) foi removido: o projeto inteiro é um único
   repositório git na raiz.
-- O template de demonstração (`about`, `demo`, Header/Footer/ThemeToggle foi
-  substituído pelo cabeçalho do app) foi removido.
+- O template de demonstração foi removido: rotas `about` e `demo`, e os
+  componentes Header/Footer/ThemeToggle antigos (substituídos pelo cabeçalho do
+  app, `AppHeader`).
 
 ## Banco e domínio (Etapa 1)
 
@@ -59,9 +60,10 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
   (`autocommit=True`, `prepare_threshold=0`, `row_factory=dict_row`) foi mantida
   e `setup()` é chamado uma vez no startup.
 - Os nós com `interrupt()` gravam status e `pending_action` **antes** da pausa,
-  de forma idempotente; o evento "aguardando decisão" só entra na linha do tempo
-  se o status ainda não era o `WAITING_*`. A sessão do banco é fechada antes do
-  `interrupt()`, para não ficar presa durante a espera.
+  de forma idempotente. A sessão do banco é fechada antes do `interrupt()`, para
+  não ficar presa durante a espera. Como a API muda o status para `PROCESSING`
+  antes de retomar, a deduplicação do evento "Execução pausada" compara a
+  contagem de pausas e de decisões humanas daquele nó (Etapa 5).
 - Tokens de entrada/saída não são reportados de forma confiável pela saída
   estruturada do `ChatOpenAI`; os eventos `llm` registram função e duração em ms.
 - O mock troca dois dígitos do total na primeira tentativa quando
@@ -119,6 +121,12 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
   extração, envelhecendo `updated_at` em 3 minutos e subindo de novo; a nota
   terminou em `SCHEDULED` a partir do checkpoint.
 
-## A definir nas próximas etapas
+## README e entrega (Etapa 7)
 
-(As decisões de modelagem, API e frontend serão registradas aqui.)
+- O `README.md` documenta Podman como caminho principal, mas o
+  `docker-compose.yml` continua compatível com Docker Desktop.
+- `VERSIONS.md` foi gerado com as versões instaladas. A única dependência
+  transitiva "atrás" é `uuid-utils` 0.20.0, limitada pelo `langsmith`.
+- Os testes e o `npm run build` foram rodados no estado final. A rodada com LLM
+  real permanece bloqueada pela `OPENCODE_API_KEY` ausente; ao preenchê-la, basta
+  reiniciar o backend com `LLM_PROVIDER=real`.

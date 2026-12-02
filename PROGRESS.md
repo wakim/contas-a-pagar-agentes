@@ -11,7 +11,7 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
 - Pode adicionar subtarefas, mas não apague nem reordene as existentes.
 - Para retomar um trabalho interrompido: comece pela primeira tarefa `[ ]` deste arquivo.
 
-**Status geral:** Etapa 6 concluída, exceto a rodada com LLM real (BLOQUEADA: `OPENCODE_API_KEY` vazia em `backend/.env`)
+**Status geral:** Projeto entregue. Todas as etapas e verificações concluídas, exceto a rodada com LLM real (BLOQUEADA: `OPENCODE_API_KEY` vazia em `backend/.env`); o restante foi validado com o mock.
 
 ---
 
@@ -182,23 +182,24 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
 
 ## Etapa 7 — README e acabamento
 
-- [ ] `README.md` em pt-BR: pré-requisitos e como subir do zero
-- [ ] README: como rodar os testes
-- [ ] README: mock × LLM real (onde pegar a chave do OpenCode, como listar e trocar o modelo)
-- [ ] README: diagrama do grafo e "onde está o loop e onde está o grafo", apontando os arquivos
-- [ ] README: aviso de que os papéis não são autenticação de verdade
-- [ ] README: seção "Ideias de exercícios"
-- [ ] Revisar `DECISIONS.md` para que todas as decisões estejam registradas
-- [ ] Rodar de novo `uv tree --outdated` e `npm outdated` e atualizar o que estiver atrás (rodando os testes depois)
-- [ ] Gerar `VERSIONS.md` com as versões exatas de runtimes e dependências diretas
+- [x] `README.md` em pt-BR: pré-requisitos e como subir do zero
+- [x] README: como rodar os testes
+- [x] README: mock × LLM real (onde pegar a chave do OpenCode, como listar e trocar o modelo)
+- [x] README: diagrama do grafo e "onde está o loop e onde está o grafo", apontando os arquivos
+- [x] README: aviso de que os papéis não são autenticação de verdade
+- [x] README: seção "Ideias de exercícios"
+- [x] Revisar `DECISIONS.md` para que todas as decisões estejam registradas
+- [x] Rodar de novo `uv tree --outdated` e `npm outdated` e atualizar o que estiver atrás (rodando os testes depois)
+  > Atualizei `langsmith` 0.16.4 → 0.16.5. Só `uuid-utils` continua atrás, limitado por `langsmith<1.0`.
+- [x] Gerar `VERSIONS.md` com as versões exatas de runtimes e dependências diretas
 
 **Verificações**
-- [ ] Seguindo só o README, com banco zerado, é possível subir tudo e processar um exemplo
-- [ ] `uv run pytest` e `npm run build` passam no estado final
+- [x] Seguindo só o README, com banco zerado (`podman compose down -v`), é possível subir tudo e processar um exemplo
+- [x] `uv run pytest` (41 testes) e `npm run build` passam no estado final
 
 ---
 
 ## Entrega final
 
-- [ ] Todas as verificações acima marcadas (ou bloqueios explicados)
-- [ ] Resumo ao usuário: o que foi construído, saída dos testes, comandos para subir, decisões e pendências
+- [x] Todas as verificações acima marcadas (ou bloqueios explicados)
+- [x] Resumo ao usuário: o que foi construído, saída dos testes, comandos para subir, decisões e pendências

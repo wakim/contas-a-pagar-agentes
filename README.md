@@ -1,0 +1,299 @@
+# Contas a Pagar com Agentes
+
+Sistema de contas a pagar que recebe PDFs de notas fiscais, processa cada nota
+com um grafo de agentes (LangGraph + LLM) e pausa para decisões humanas quando
+necessário. O operador envia notas; o gestor aprova, rejeita, revisa e-mails e
+corrige dados na área Admin.
+
+O LLM só é usado para **classificar**, **extrair** e **redigir e-mail**. As regras
+de negócio (limite de valor, conferência com o pedido, validação de CNPJ e datas)
+são código determinístico.
+
+---
+
+## Stack
+
+| Camada | Tecnologia |
+|---|---|
+| Frontend | React + TypeScript + TanStack Start + TanStack Query + Tailwind + shadcn/ui |
+| Backend | Python + FastAPI (endpoints síncronos) + Uvicorn |
+| Agentes | LangGraph com checkpointer PostgresSaver |
+| LLM | OpenCode Zen (compatível com OpenAI) via `langchain-openai` |
+| Banco | PostgreSQL 19 em container (Podman Compose) |
+| PDFs | `pdfplumber` (leitura) e `reportlab` (exemplos) |
+| Testes | `pytest` no backend; `npm run build` no frontend |
+
+Versões exatas: veja [`VERSIONS.md`](VERSIONS.md).
+
+---
+
+## Pré-requisitos
+
+- **Podman** (recomendado neste projeto) ou Docker Desktop com Compose.
+  No Windows, confirme com `podman --version`.
+- **uv** (`uv --version`) — baixa o Python do projeto automaticamente.
+- **Node.js 26 LTS** e **npm** (`node -v`, `npm -v`).
+- Opcional: Git Bash ou WSL para rodar `scripts/smoke.sh`.
+
+> O projeto foi escrito para Python 3.15, mas está rodando em **3.14.10** porque
+> o `zstandard` ainda não publica wheel `cp315` e não há compilador C++ nesta
+> máquina. Isso está registrado em `DECISIONS.md`; para voltar ao 3.15 basta
+> instalar o Microsoft C++ Build Tools (ou aguardar o wheel) e restaurar
+> `backend/.python-version` e `requires-python`.
+
+---
+
+## Subindo tudo do zero
+
+### 1. Banco (Postgres 19)
+
+```bash
+podman compose up -d
+podman compose ps        # deve mostrar graph-postgres Up/healthy
+```
+
+O `docker-compose.yml` é um arquivo Compose padrão: funciona com `podman compose`
+ou `docker compose`. O volume `pgdata` guarda os dados. O script
+`docker/init.sql` também cria o banco `invoices_test` usado pelos testes.
+
+Para apagar o banco e começar de novo:
+
+```bash
+podman compose down -v
+podman compose up -d
+```
+
+### 2. Backend
+
+```bash
+cd backend
+uv sync
+cp .env.example .env          # no PowerShell: Copy-Item .env.example .env
+uv run python scripts/seed.py
+uv run python scripts/generate_samples.py
+uv run uvicorn app.main:app --reload --port 8000
+```
+
+- `seed.py` é idempotente e cria 4 fornecedores e 4 pedidos fictícios.
+- `generate_samples.py` gera os 6 PDFs em `backend/samples/`.
+- Health check: <http://localhost:8000/api/health> deve devolver
+  `{"status":"ok","db":true,"llm_provider":"mock"}`.
+
+### 3. Frontend
+
+```bash
+cd frontend
+npm install
+cp .env.example .env          # no PowerShell: Copy-Item .env.example .env
+npm run dev
+```
+
+Abra <http://localhost:3000>. O frontend fala direto com o FastAPI em
+`VITE_API_URL` (padrão `http://localhost:8000`).
+
+### 4. Use o sistema
+
+1. Em **Exemplos**, clique em **Enviar** no `01_nf_ok_abaixo_limite.pdf`.
+2. Abra a nota: a linha do tempo mostra o grafo andando e a aba **Fluxo** mostra
+   o caminho percorrido. O PDF aparece ao lado.
+3. Troque o usuário para **Bruno (Gestor)** e abra **Admin** para decidir as
+   pendências.
+
+---
+
+## Testes
+
+Com o banco no ar:
+
+```bash
+cd backend
+uv run pytest -q
+```
+
+Os testes usam o banco `invoices_test` e o LLM mock (sem rede e sem chave). Também
+podem ser rodados individualmente, por exemplo `uv run pytest tests/test_cnpj.py`.
+
+Frontend:
+
+```bash
+cd frontend
+npm run build
+```
+
+Roteiro de API (Etapa 3):
+
+```bash
+cd backend
+powershell -ExecutionPolicy Bypass -File scripts/smoke.ps1
+# ou, no Git Bash/WSL:
+bash scripts/smoke.sh
+```
+
+O roteiro faz reset → envia o exemplo 02 → espera `WAITING_APPROVAL` → confirma
+403 como operadora → aprova como gestor → espera `SCHEDULED` → confirma 409 no
+reenvio e 400 para arquivo que não é PDF.
+
+---
+
+## Exemplos incluídos
+
+| Arquivo | O que testa | Resultado esperado |
+|---|---|---|
+| `01_nf_ok_abaixo_limite.pdf` | Tudo confere, valor ≤ R$ 5.000 | `SCHEDULED` |
+| `02_nf_ok_acima_limite.pdf` | Tudo confere, valor > R$ 5.000 | `WAITING_APPROVAL` → aprovar `SCHEDULED` / rejeitar `REJECTED` |
+| `03_nf_divergencia_preco.pdf` | Preço diferente do pedido | `WAITING_EMAIL_REVIEW` → enviar `SUPPLIER_CONTACTED` |
+| `04_nf_total_inconsistente.pdf` | Total impresso errado | 3 tentativas → `WAITING_MANUAL_REVIEW` |
+| `05_nf_fornecedor_desconhecido.pdf` | CNPJ válido não cadastrado | `WAITING_MANUAL_REVIEW` |
+| `06_proposta_comercial.pdf` | Não é nota fiscal | `REJECTED` |
+
+Com `MOCK_FIRST_ATTEMPT_ERROR=true`, o mock erra o total na primeira extração de
+propósito para o loop aparecer; a segunda tentativa vem correta.
+
+---
+
+## Mock × LLM real (OpenCode Zen)
+
+O padrão é `LLM_PROVIDER=mock`: determinístico, sem rede e sem custo. É o modo dos
+testes e o único que funciona sem chave.
+
+Para usar o LLM real:
+
+1. Crie uma chave em <https://opencode.ai/auth>.
+2. Edite `backend/.env`:
+
+```ini
+LLM_PROVIDER=real
+OPENCODE_API_KEY=sua-chave-aqui
+LLM_MODEL=deepseek-v4.1-flash
+OPENCODE_BASE_URL=https://opencode.ai/zen/v1
+```
+
+3. Confirme que o modelo aparece na lista:
+
+```bash
+# Git Bash / WSL
+curl https://opencode.ai/zen/v1/models -H "Authorization: Bearer $OPENCODE_API_KEY"
+# PowerShell
+curl.exe https://opencode.ai/zen/v1/models -H "Authorization: Bearer $env:OPENCODE_API_KEY"
+```
+
+4. Reinicie o backend e rode os exemplos. Ajuste prompts em
+   `backend/app/llm/prompts.py` se necessário.
+
+Notas importantes:
+
+- Se a chave for do plano **OpenCode Go**, use
+  `OPENCODE_BASE_URL=https://opencode.ai/zen/go/v1`.
+- O projeto usa `ChatOpenAI` com `with_structured_output(..., method="function_calling")`.
+  Não use os modelos GPT (Responses API) nem Claude (API da Anthropic) neste
+  cliente.
+- Erros comuns: **401** = chave errada; **402/403** = sem crédito ou o plano não
+  inclui o modelo. O backend grava essas causas em pt-BR na linha do tempo.
+- Nesta entrega a rodada com LLM real ficou **bloqueada** porque
+  `OPENCODE_API_KEY` estava vazia em `backend/.env`. O modo mock passou todos os
+  testes e a verificação pelo navegador.
+
+---
+
+## Onde está o loop e onde está o grafo
+
+- **O loop** é `extract_invoice ⇄ validate_extraction`. O nó `extract_invoice`
+  (`backend/app/graph/nodes.py`) recebe os erros da validação anterior como
+  feedback no prompt. `validate_extraction` roda as regras de
+  `backend/app/domain/validation.py`. A aresta que fecha o ciclo está em
+  `backend/app/graph/builder.py`, e a decisão (tentar de novo ou ir para revisão
+  manual) está em `after_validate`, em `backend/app/graph/routes.py`.
+- **O grafo** é o processo inteiro em volta do loop: ler PDF, classificar,
+  extrair, validar, conferir o pedido, pausar para humano, agendar ou rejeitar.
+  A montagem e as arestas estão em `builder.py`; as pausas usam `interrupt()` nos
+  nós `manager_approval`, `review_supplier_email` e `manual_review`; a execução,
+  o `PostgresSaver` e a retomada após queda estão em `runner.py`.
+
+```mermaid
+flowchart TD
+    START([início]) --> load_pdf_text
+    load_pdf_text --> classify_document
+    classify_document -->|nota_fiscal| extract_invoice
+    classify_document -->|outro| reject_document
+    extract_invoice --> validate_extraction
+    validate_extraction -->|ok| match_purchase_order
+    validate_extraction -->|erro e tentativas < 3| extract_invoice
+    validate_extraction -->|erro e tentativas >= 3| manual_review
+    manual_review -->|corrigido| validate_extraction
+    manual_review -->|rejeitar| reject_document
+    match_purchase_order -->|confere e <= limite| schedule_payment
+    match_purchase_order -->|confere e > limite| manager_approval
+    match_purchase_order -->|divergência| draft_supplier_email
+    match_purchase_order -->|fornecedor ou pedido não encontrado| manual_review
+    manager_approval -->|aprovar| schedule_payment
+    manager_approval -->|rejeitar| reject_document
+    draft_supplier_email --> review_supplier_email
+    review_supplier_email -->|enviar| mark_supplier_contacted
+    review_supplier_email -->|descartar| reject_document
+    schedule_payment --> END([fim])
+    mark_supplier_contacted --> END
+    reject_document --> END
+```
+
+O diagrama acima também é servido por `GET /api/graph` e renderizado na aba
+**Fluxo**, com os nós visitados destacados.
+
+### Recuperação após reinício
+
+Cada nota é uma `thread_id` do LangGraph. Se o backend cair no meio de um
+processamento, ao subir de novo ele procura notas em `PROCESSING` há mais de
+2 minutos e chama `graph.invoke(None, config)`, continuando do último checkpoint.
+A linha do tempo registra "Execução retomada após reinício.".
+
+---
+
+## Papéis (não é autenticação)
+
+O frontend envia `X-User-Name` e `X-User-Role` (`operator` ou `manager`), com a
+escolha salva no `localStorage`. **Isto não é autenticação de verdade**: qualquer
+cliente pode forjar o header. Serve apenas para demonstrar o fluxo de decisão.
+A API responde 403 nas rotas de Admin quando o papel não é `manager`.
+
+---
+
+## Estrutura
+
+```
+backend/
+  app/
+    api/            upload, admin, samples, dev/reset
+    domain/         CNPJ, validação, conferência nota × pedido, dinheiro
+    graph/          estado, nós, arestas, builder e runner
+    llm/            schemas, prompts, mock e cliente OpenCode Zen
+    main.py         FastAPI, CORS, lifespan e recuperação
+  scripts/          seed, geração dos PDFs, CLI do grafo, smoke tests
+  tests/            pytest (CNPJ, validação, matching, rotas, grafo)
+frontend/
+  src/routes/       /, /exemplos, /pedidos, /notas/$id, /admin, /admin/$id
+  src/components/   StatusBadge, UploadDropzone, Timeline, FlowDiagram
+  src/lib/          api.ts, format.ts, user.ts
+```
+
+---
+
+## Limitações conhecidas
+
+- PDFs escaneados (sem texto) não são suportados; a nota é rejeitada com motivo.
+- Só CNPJ numérico é validado (o alfanumérico da Receita é melhoria futura).
+- O envio de e-mail é **simulado**; nenhum e-mail sai de verdade.
+- As tabelas são criadas com `create_all` (sem Alembic).
+- A rodada com LLM real não foi executada por falta de chave.
+
+---
+
+## Ideias de exercícios
+
+1. Adicionar um nó de detecção de nota duplicada por número + CNPJ (além do
+   sha256 do arquivo).
+2. Rodar classificação e extração em paralelo e juntar os resultados.
+3. Adicionar limite de custo por nota (somar tokens das chamadas ao LLM).
+4. Criar um nó que consulta o fornecedor em uma API externa antes de conferir.
+5. Implementar autenticação real (ex.: OIDC) no lugar dos headers de papel.
+6. Adicionar paginação e busca na lista de notas.
+7. Trocar o mock por um segundo modelo real e comparar a qualidade da extração.
+8. Criar um relatório de divergências por fornecedor a partir dos eventos.
