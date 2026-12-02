@@ -44,15 +44,15 @@ idempotência; segurança; robustez; regras de negócio; UX). Pendentes: P1-3
 | P1-5 | concluído | commit 49b1580 | 02/12/2026 | Dev fail-closed, rate limit, erros sanitizados e expurgo LGPD. |
 | P1-6 | concluído | commit a92141d | 02/12/2026 | Limites de PDF, erros de LLM classificados e fallback manual. |
 | P1-7 | concluído | commit e41141f | 02/12/2026 | Decimal, tolerâncias configuráveis e regras de duplicidade/vencimento. |
-| P2-1 | concluído | commit PENDENTE_P2 | 02/12/2026 | `UserProvider` global, sem reload. |
-| P2-2 | concluído | commit PENDENTE_P2 | 02/12/2026 | Mermaid lazy e assinatura de eventos memoizada. |
-| P2-3 | concluído | commit PENDENTE_P2 | 02/12/2026 | Linha da tabela acessível por teclado. |
-| P2-4 | concluído | commit PENDENTE_P2 | 02/12/2026 | Abrir/baixar PDF e fallback do iframe. |
-| P2-5 | concluído | commit PENDENTE_P2 | 02/12/2026 | Progresso real via XHR. |
-| P2-6 | concluído | commit PENDENTE_P2 | 02/12/2026 | Validação por campo na revisão manual. |
-| P2-7 | concluído | commit PENDENTE_P2 | 02/12/2026 | Polling da decisão e reidratação por `pause_id`. |
-| P2-8 | concluído | commit PENDENTE_P2 | 02/12/2026 | `GET /api/admin/queue/count`. |
-| P2-9 | concluído | commit PENDENTE_P2 | 02/12/2026 | Payload bruto e histórico por tentativa. |
+| P2-1 | concluído | commit 943f702 | 02/12/2026 | `UserProvider` global, sem reload. |
+| P2-2 | concluído | commit 943f702 | 02/12/2026 | Mermaid lazy e assinatura de eventos memoizada. |
+| P2-3 | concluído | commit 943f702 | 02/12/2026 | Linha da tabela acessível por teclado. |
+| P2-4 | concluído | commit 943f702 | 02/12/2026 | Abrir/baixar PDF e fallback do iframe. |
+| P2-5 | concluído | commit 943f702 | 02/12/2026 | Progresso real via XHR. |
+| P2-6 | concluído | commit 943f702 | 02/12/2026 | Validação por campo na revisão manual. |
+| P2-7 | concluído | commit 943f702 | 02/12/2026 | Polling da decisão e reidratação por `pause_id`. |
+| P2-8 | concluído | commit 943f702 | 02/12/2026 | `GET /api/admin/queue/count`. |
+| P2-9 | concluído | commit 943f702 | 02/12/2026 | Payload bruto e histórico por tentativa. |
 
 Acrescente uma linha por item executado (inclusive P1/P2/P3), com data e PR.
 
