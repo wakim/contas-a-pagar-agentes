@@ -36,8 +36,9 @@ def run_migrations() -> None:
     config = alembic_config()
     tables = set(inspect(engine).get_table_names())
     if "invoices" in tables and "alembic_version" not in tables:
-        command.stamp(config, "head")
-        return
+        # Banco legado do antigo create_all: o schema equivale à 0001. Marca a
+        # base e deixa o upgrade aplicar só as migrações seguintes.
+        command.stamp(config, "0001_initial")
     command.upgrade(config, "head")
 
 

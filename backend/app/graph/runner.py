@@ -14,6 +14,7 @@ from sqlalchemy import select
 from app import events
 from app.config import settings
 from app.db import SessionLocal
+from app.domain.status import transition
 from app.graph import builder
 from app.models import Decision, Invoice, utcnow
 
@@ -172,7 +173,7 @@ def _restore_waiting_status(invoice_id: str, result: Any) -> None:
     with SessionLocal() as session:
         invoice = session.get(Invoice, uuid.UUID(str(invoice_id)))
         if invoice is not None and invoice.status == "PROCESSING":
-            invoice.status = status
+            transition(invoice, status)
             if invoice.pending_action is None:
                 invoice.pending_action = payload
             invoice.updated_at = utcnow()

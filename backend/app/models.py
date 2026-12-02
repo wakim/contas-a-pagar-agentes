@@ -3,11 +3,28 @@
 import uuid
 from datetime import date, datetime, timezone
 
-from sqlalchemy import Date, DateTime, ForeignKey, Integer, Numeric, String, Text, Uuid
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    Uuid,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
+from app.domain.status import (
+    DocType,
+    EmailStatus,
+    InvoiceEventKind,
+    InvoiceStatus,
+    PurchaseOrderStatus,
+)
 
 
 def new_id() -> uuid.UUID:
@@ -30,11 +47,18 @@ class Supplier(Base):
 
 class PurchaseOrder(Base):
     __tablename__ = "purchase_orders"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('open', 'closed')", name="ck_purchase_orders_status"
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
     number: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
     supplier_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("suppliers.id"), nullable=False)
-    status: Mapped[str] = mapped_column(Text, nullable=False, default="open")
+    status: Mapped[str] = mapped_column(
+        Text, nullable=False, default=PurchaseOrderStatus.OPEN.value
+    )
     total_cents: Mapped[int] = mapped_column(Integer, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow
@@ -62,12 +86,26 @@ class PurchaseOrderItem(Base):
 
 class Invoice(Base):
     __tablename__ = "invoices"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('RECEIVED', 'PROCESSING', 'WAITING_APPROVAL', "
+            "'WAITING_EMAIL_REVIEW', 'WAITING_MANUAL_REVIEW', 'SCHEDULED', "
+            "'SUPPLIER_CONTACTED', 'REJECTED', 'FAILED')",
+            name="ck_invoices_status",
+        ),
+        CheckConstraint(
+            "doc_type IS NULL OR doc_type IN ('nota_fiscal', 'outro')",
+            name="ck_invoices_doc_type",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
     original_filename: Mapped[str | None] = mapped_column(Text)
     stored_path: Mapped[str] = mapped_column(Text, nullable=False)
     sha256: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
-    status: Mapped[str] = mapped_column(Text, nullable=False, default="RECEIVED")
+    status: Mapped[str] = mapped_column(
+        Text, nullable=False, default=InvoiceStatus.RECEIVED.value
+    )
     doc_type: Mapped[str | None] = mapped_column(Text)
     extracted_data: Mapped[dict | None] = mapped_column(JSONB)
     validation_errors: Mapped[list | None] = mapped_column(JSONB)
@@ -104,11 +142,19 @@ class Invoice(Base):
 
 class InvoiceEvent(Base):
     __tablename__ = "invoice_events"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('info', 'warning', 'error', 'llm', 'human')",
+            name="ck_invoice_events_kind",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
     invoice_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("invoices.id"), nullable=False)
     node: Mapped[str] = mapped_column(Text, nullable=False)
-    kind: Mapped[str] = mapped_column(Text, nullable=False, default="info")
+    kind: Mapped[str] = mapped_column(
+        Text, nullable=False, default=InvoiceEventKind.INFO.value
+    )
     message: Mapped[str] = mapped_column(Text, nullable=False)
     data: Mapped[dict | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(
@@ -154,13 +200,21 @@ class ScheduledPayment(Base):
 
 class SupplierEmail(Base):
     __tablename__ = "supplier_emails"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('draft', 'sent_simulated', 'discarded')",
+            name="ck_supplier_emails_status",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
     invoice_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("invoices.id"), nullable=False)
     to_email: Mapped[str] = mapped_column(Text, nullable=False)
     subject: Mapped[str] = mapped_column(Text, nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
-    status: Mapped[str] = mapped_column(Text, nullable=False, default="draft")
+    status: Mapped[str] = mapped_column(
+        Text, nullable=False, default=EmailStatus.DRAFT.value
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow
     )

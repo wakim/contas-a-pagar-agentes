@@ -331,8 +331,27 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
   `alembic upgrade head`. Os testes continuam com `create_all`, no banco
   `invoices_test`, porque a suíte recria o schema a cada execução.
 - Bancos legados sem `alembic_version` (criados pelo antigo `create_all`) são
-  marcados como `head` com `alembic stamp`, em vez de tentar recriar tabelas.
+  marcados na revisão `0001_initial` e em seguida recebem `upgrade head`, para
+  aplicar as migrações novas (0002 em diante) sem recriar tabelas.
 - A URL vem de `settings.database_url` (uma única fonte); `alembic.ini` só tem
   um placeholder. Para rodar à mão: `cd backend && uv run alembic upgrade head`.
 - `tests/test_migrations.py` cria um banco temporário, roda
   `alembic upgrade head` num subprocesso e confere que as 9 tabelas nascem.
+
+### P1-1 — Enums e máquina de estados
+
+- `app/domain/status.py` concentra `InvoiceStatus`, `InvoiceEventKind`, `DocType`,
+  `EmailStatus` e `PurchaseOrderStatus` (todos `StrEnum`, mesmos valores que o
+  frontend já usa), a tabela `ALLOWED_TRANSITIONS`, `TERMINAL_STATUSES` e
+  `ACTIONS_BY_STATUS`.
+- `events.set_status` passou a chamar `transition(invoice, novo)`, que levanta
+  `InvalidTransition`; `events.log` valida o `kind`. Os nós/runner/API usam a
+  mesma função em vez de atribuir `status` direto.
+- A migração `0002_status_constraints` adiciona CHECK constraints em
+  `invoices.status`, `invoices.doc_type`, `invoice_events.kind`,
+  `supplier_emails.status` e `purchase_orders.status`. A lista de status da fila
+  do Admin agora vem de `WAITING_STATUSES`.
+- O filtro `GET /api/invoices?status=` rejeita valor desconhecido com 422, em vez
+  de devolver lista vazia silenciosamente.
+- `tests/test_status.py` cobre transições permitidas/proibidas, status
+  desconhecido, tabela de ações, `kind` inválido e o CHECK direto no banco.

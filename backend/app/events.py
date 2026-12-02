@@ -6,6 +6,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
+from app.domain.status import InvoiceEventKind, transition
 from app.models import Invoice, InvoiceEvent, utcnow
 
 
@@ -22,13 +23,15 @@ def log(
     session: Session | None = None,
 ) -> None:
     """Grava um evento. Se receber uma sessão, reaproveita-a (sem abrir outra)."""
+    # Rejeita kind inválido antes de tocar no banco (o CHECK é a segunda barreira).
+    kind_value = InvoiceEventKind(kind).value
     if session is not None:
         session.add(
             InvoiceEvent(
                 id=uuid.uuid4(),
                 invoice_id=_uuid(invoice_id),
                 node=node,
-                kind=kind,
+                kind=kind_value,
                 message=message,
                 data=data,
                 created_at=utcnow(),
@@ -37,7 +40,7 @@ def log(
         session.commit()
         return
     with SessionLocal() as s:
-        log(invoice_id, node, kind, message, data, session=s)
+        log(invoice_id, node, kind_value, message, data, session=s)
 
 
 def set_status(
@@ -46,11 +49,11 @@ def set_status(
     session: Session | None = None,
     error_message: str | None = None,
 ) -> None:
-    """Atualiza status (e mensagem de erro) sem criar eventos duplicados."""
+    """Atualiza status pela máquina de estados, sem criar eventos duplicados."""
     if session is not None:
         invoice = session.get(Invoice, _uuid(invoice_id))
         if invoice is not None:
-            invoice.status = status
+            transition(invoice, status)
             invoice.updated_at = utcnow()
             if error_message is not None:
                 invoice.error_message = error_message
@@ -58,4 +61,3 @@ def set_status(
         return
     with SessionLocal() as s:
         set_status(invoice_id, status, session=s, error_message=error_message)
-

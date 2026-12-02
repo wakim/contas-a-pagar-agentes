@@ -9,6 +9,12 @@ from sqlalchemy import select
 from app import events
 from app.api.deps import CurrentUser, require_manager
 from app.db import SessionLocal
+from app.domain.status import (
+    ACTIONS_BY_STATUS,
+    WAITING_STATUSES,
+    InvoiceStatus,
+    transition,
+)
 from app.graph import runner
 from app.llm.schemas import InvoiceExtraction
 from app.models import Decision, Invoice
@@ -17,12 +23,7 @@ from app.serialize import invoice_out
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
-ALLOWED_ACTIONS = {
-    "WAITING_APPROVAL": {"approve", "reject"},
-    "WAITING_EMAIL_REVIEW": {"send_email", "discard"},
-    "WAITING_MANUAL_REVIEW": {"resubmit", "reject"},
-}
-WAITING_STATUSES = tuple(ALLOWED_ACTIONS)
+WAITING_VALUES = tuple(status.value for status in WAITING_STATUSES)
 
 
 @router.get("/queue", response_model=list[InvoiceOut], dependencies=[Depends(require_manager)])
@@ -31,7 +32,7 @@ def queue():
         invoices = list(
             session.scalars(
                 select(Invoice)
-                .where(Invoice.status.in_(WAITING_STATUSES))
+                .where(Invoice.status.in_(WAITING_VALUES))
                 .order_by(Invoice.updated_at.asc())
             )
         )
@@ -69,7 +70,7 @@ def retry(
             .order_by(Decision.created_at.asc())
             .limit(1)
         )
-        invoice.status = "PROCESSING"
+        transition(invoice, InvoiceStatus.PROCESSING)
         invoice.error_message = None
         invoice.updated_at = datetime.now(timezone.utc)
         session.flush()
@@ -105,7 +106,7 @@ def decide(
         if invoice is None:
             raise HTTPException(status_code=404, detail="Nota não encontrada.")
 
-        allowed = ALLOWED_ACTIONS.get(invoice.status, set())
+        allowed = ACTIONS_BY_STATUS.get(InvoiceStatus(invoice.status), frozenset())
         if payload.action not in allowed:
             raise HTTPException(
                 status_code=400,
@@ -155,7 +156,7 @@ def decide(
             )
         )
         previous_status = invoice.status
-        invoice.status = "PROCESSING"
+        transition(invoice, InvoiceStatus.PROCESSING)
         invoice.pending_action = None
         invoice.updated_at = datetime.now(timezone.utc)
         session.flush()

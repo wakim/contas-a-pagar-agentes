@@ -13,6 +13,7 @@ from app import events
 from app.config import settings
 from app.db import SessionLocal
 from app.domain import matching, validation
+from app.domain.status import transition
 from app.llm import client
 from app.llm.schemas import InvoiceExtraction
 from app.models import (
@@ -66,7 +67,7 @@ def _prepare_waiting(invoice_id: str, node: str, payload: dict) -> None:
         # Na retomada (replay) a decisão já foi gravada e a API já mudou o status
         # para PROCESSING: não voltamos a marcar WAITING_* nem a mexer no pending.
         if first_pause:
-            invoice.status = status
+            transition(invoice, status)
             invoice.pending_action = payload
             session.commit()
             events.log(

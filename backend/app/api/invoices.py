@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from app import events, storage
 from app.api.deps import require_manager
 from app.db import SessionLocal
+from app.domain.status import InvoiceStatus
 from app.graph import runner
 from app.models import (
     Decision,
@@ -134,6 +135,13 @@ def upload_invoice(
 
 @router.get("", response_model=list[InvoiceOut])
 def list_invoices(status: str | None = Query(default=None)):
+    if status is not None:
+        try:
+            InvoiceStatus(status)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=422, detail=f"Status inválido: {status}."
+            ) from exc
     with SessionLocal() as session:
         query = select(Invoice)
         if status:
