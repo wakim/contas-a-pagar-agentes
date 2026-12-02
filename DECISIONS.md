@@ -121,6 +121,14 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
   extração, envelhecendo `updated_at` em 3 minutos e subindo de novo; a nota
   terminou em `SCHEDULED` a partir do checkpoint.
 
+## Publicação no GitHub (pós-entrega)
+
+- O repositório foi publicado em
+  <https://github.com/wakim/contas-a-pagar-agentes>, branch `main`, usando o
+  remote SSH `git@github.com:wakim/contas-a-pagar-agentes.git`.
+- A branch local `master` foi renomeada para `main` antes do primeiro push, para
+  coincidir com o padrão atual do GitHub.
+
 ## README e entrega (Etapa 7)
 
 - O `README.md` documenta Podman como caminho principal, mas o

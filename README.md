@@ -9,6 +9,8 @@ O LLM só é usado para **classificar**, **extrair** e **redigir e-mail**. As re
 de negócio (limite de valor, conferência com o pedido, validação de CNPJ e datas)
 são código determinístico.
 
+> **Repositório:** <https://github.com/wakim/contas-a-pagar-agentes> (branch `main`)
+
 ---
 
 ## Stack
@@ -44,6 +46,16 @@ Versões exatas: veja [`VERSIONS.md`](VERSIONS.md).
 ---
 
 ## Subindo tudo do zero
+
+### 0. Clone o repositório
+
+```bash
+git clone git@github.com:wakim/contas-a-pagar-agentes.git
+cd contas-a-pagar-agentes
+```
+
+Se ainda não tiver uma chave SSH configurada no GitHub, use a URL HTTPS:
+`https://github.com/wakim/contas-a-pagar-agentes.git`.
 
 ### 1. Banco (Postgres 19)
 

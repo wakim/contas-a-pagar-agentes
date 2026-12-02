@@ -203,3 +203,4 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
 
 - [x] Todas as verificações acima marcadas (ou bloqueios explicados)
 - [x] Resumo ao usuário: o que foi construído, saída dos testes, comandos para subir, decisões e pendências
+- [x] Repositório publicado: <https://github.com/wakim/contas-a-pagar-agentes> (branch `main`)
