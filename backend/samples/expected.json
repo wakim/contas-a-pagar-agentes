@@ -1,0 +1,8 @@
+{
+  "01_nf_ok_abaixo_limite.pdf": "SCHEDULED",
+  "02_nf_ok_acima_limite.pdf": "WAITING_APPROVAL",
+  "03_nf_divergencia_preco.pdf": "WAITING_EMAIL_REVIEW",
+  "04_nf_total_inconsistente.pdf": "WAITING_MANUAL_REVIEW",
+  "05_nf_fornecedor_desconhecido.pdf": "WAITING_MANUAL_REVIEW",
+  "06_proposta_comercial.pdf": "REJECTED"
+}

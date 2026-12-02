@@ -44,6 +44,15 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
 - O template de demonstração (`about`, `demo`, Header/Footer/ThemeToggle foi
   substituído pelo cabeçalho do app) foi removido.
 
+## Banco e domínio (Etapa 1)
+
+- As tabelas são criadas com `Base.metadata.create_all(engine)` no startup;
+  não há Alembic neste projeto, conforme a especificação.
+- Só é validado o CNPJ **numérico** (14 dígitos). O formato alfanumérico da
+  Receita Federal fica como melhoria futura.
+- `samples/fixtures.json` é gerado pelo `scripts/seed.py` com semente fixa
+  (`20261115`), para os PDFs de exemplo e o banco usarem os mesmos CNPJs.
+
 ## A definir nas próximas etapas
 
 (As decisões de modelagem, API e frontend serão registradas aqui.)

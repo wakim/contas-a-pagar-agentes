@@ -11,7 +11,7 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
 - Pode adicionar subtarefas, mas não apague nem reordene as existentes.
 - Para retomar um trabalho interrompido: comece pela primeira tarefa `[ ]` deste arquivo.
 
-**Status geral:** Etapa 0 concluída (com Plano B de Python 3.14 registrado)
+**Status geral:** Etapa 1 concluída (com Plano B de Python 3.14 registrado)
 
 ---
 
@@ -47,20 +47,20 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
 
 ## Etapa 1 — Banco, seed e PDFs de exemplo
 
-- [ ] `app/models.py` com todas as tabelas (seção 4)
-- [ ] `create_all` no startup
-- [ ] `domain/cnpj.py`: `only_digits`, `is_valid_cnpj`, `generate_cnpj`, `format_cnpj` (seção 7.6)
-- [ ] `tests/test_cnpj.py` (válidos, inválidos, dígitos repetidos, com e sem máscara)
-- [ ] `domain/money.py` (formatar centavos em reais)
-- [ ] `scripts/seed.py` idempotente com 4 fornecedores e 4 pedidos (seção 4)
-- [ ] `samples/fixtures.json` com os CNPJs gerados
-- [ ] `scripts/generate_samples.py` gerando os 6 PDFs (seção 5)
-- [ ] `samples/expected.json` com o status esperado de cada PDF
+- [x] `app/models.py` com todas as tabelas (seção 4)
+- [x] `create_all` no startup
+- [x] `domain/cnpj.py`: `only_digits`, `is_valid_cnpj`, `generate_cnpj`, `format_cnpj` (seção 7.6)
+- [x] `tests/test_cnpj.py` (válidos, inválidos, dígitos repetidos, com e sem máscara)
+- [x] `domain/money.py` (formatar centavos em reais)
+- [x] `scripts/seed.py` idempotente com 4 fornecedores e 4 pedidos (seção 4)
+- [x] `samples/fixtures.json` com os CNPJs gerados
+- [x] `scripts/generate_samples.py` gerando os 6 PDFs (seção 5)
+- [x] `samples/expected.json` com o status esperado de cada PDF
 
 **Verificações**
-- [ ] Rodar o seed duas vezes não duplica registros
-- [ ] Os 6 PDFs existem e o texto extraído com `pdfplumber` mostra os rótulos da seção 5
-- [ ] `uv run pytest tests/test_cnpj.py` passa
+- [x] Rodar o seed duas vezes não duplica registros (4/4/4)
+- [x] Os 6 PDFs existem e o texto extraído com `pdfplumber` mostra os rótulos da seção 5
+- [x] `uv run pytest tests/test_cnpj.py` passa (5 testes)
 
 ---
 

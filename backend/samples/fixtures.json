@@ -1,0 +1,82 @@
+{
+  "suppliers": [
+    {
+      "name": "Papelaria Horizonte Ltda",
+      "email": "financeiro@papelariahorizonte.example",
+      "cnpj": "40792527000110",
+      "cnpj_formatted": "40.792.527/0001-10"
+    },
+    {
+      "name": "TecnoParts Componentes Ltda",
+      "email": "cobranca@tecnoparts.example",
+      "cnpj": "31038221000182",
+      "cnpj_formatted": "31.038.221/0001-82"
+    },
+    {
+      "name": "Limpeza Total Serviços Ltda",
+      "email": "contato@limpezatotal.example",
+      "cnpj": "87285525000107",
+      "cnpj_formatted": "87.285.525/0001-07"
+    },
+    {
+      "name": "Gráfica Aurora Ltda",
+      "email": "financeiro@graficaaurora.example",
+      "cnpj": "75280960000151",
+      "cnpj_formatted": "75.280.960/0001-51"
+    }
+  ],
+  "purchase_orders": [
+    {
+      "number": "PO-1001",
+      "supplier": "Papelaria Horizonte Ltda",
+      "total_cents": 125000,
+      "items": [
+        {
+          "description": "Papel A4 75g caixa 10 resmas",
+          "quantity": 50,
+          "unit_price_cents": 2500,
+          "total_cents": 125000
+        }
+      ]
+    },
+    {
+      "number": "PO-1002",
+      "supplier": "TecnoParts Componentes Ltda",
+      "total_cents": 1840000,
+      "items": [
+        {
+          "description": "Monitor 27 polegadas",
+          "quantity": 8,
+          "unit_price_cents": 230000,
+          "total_cents": 1840000
+        }
+      ]
+    },
+    {
+      "number": "PO-1003",
+      "supplier": "Limpeza Total Serviços Ltda",
+      "total_cents": 179800,
+      "items": [
+        {
+          "description": "Kit limpeza profissional",
+          "quantity": 20,
+          "unit_price_cents": 8990,
+          "total_cents": 179800
+        }
+      ]
+    },
+    {
+      "number": "PO-1004",
+      "supplier": "Gráfica Aurora Ltda",
+      "total_cents": 160000,
+      "items": [
+        {
+          "description": "Cartão de visita couchê (cento)",
+          "quantity": 500,
+          "unit_price_cents": 320,
+          "total_cents": 160000
+        }
+      ]
+    }
+  ]
+}

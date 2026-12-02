@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.db import create_all, database_ok
+from app import models  # noqa: F401 — registra as tabelas antes do create_all
 
 
 @asynccontextmanager
