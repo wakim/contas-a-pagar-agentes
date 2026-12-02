@@ -177,6 +177,35 @@ function InvoiceDetailPage() {
                 ))}
               </TableBody>
             </Table>
+            {invoice.scheduled_payment && (
+              <Alert>
+                <AlertTitle>Pagamento agendado</AlertTitle>
+                <AlertDescription>
+                  {formatBRL(invoice.scheduled_payment.amount_cents)} com vencimento em{" "}
+                  {invoice.scheduled_payment.due_date}.
+                </AlertDescription>
+              </Alert>
+            )}
+            {invoice.emails.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">E-mail ao fornecedor</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2 text-sm">
+                  {invoice.emails.map((email) => (
+                    <div key={email.id} className="space-y-1">
+                      <p className="text-muted-foreground">
+                        Para {email.to_email} · status {email.status}
+                      </p>
+                      <p className="font-medium">{email.subject}</p>
+                      <pre className="whitespace-pre-wrap font-sans text-muted-foreground">
+                        {email.body}
+                      </pre>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
           </TabsContent>
 
           <TabsContent value="conferencia" className="space-y-3 pt-4">

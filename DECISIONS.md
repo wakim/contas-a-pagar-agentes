@@ -93,6 +93,14 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
   `PROCESSING`.
 - O PDF é exibido em `<iframe>` apontando para a API; o upload usa o componente
   próprio `UploadDropzone` (sem biblioteca de dropzone).
+- A rota `/admin` é `src/routes/admin/index.tsx` e a decisão é
+  `src/routes/admin/$invoiceId.tsx`. Um `admin.tsx` na raiz viraria layout pai
+  (sem `<Outlet />`), então a listagem não apareceria ao abrir a decisão.
+- Datas são gravadas em UTC (`datetime.now(timezone.utc)`) para o navegador
+  converter corretamente para o horário local; com `datetime.now()` ingênuo o
+  "há quanto tempo" aparecia 3 h adiantado.
+- O evento "Execução pausada" não é duplicado na retomada: o nó humano compara
+  a quantidade de pausas e de decisões humanas daquele nó antes de gravar.
 
 ## A definir nas próximas etapas
 

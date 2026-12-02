@@ -1,13 +1,12 @@
 """Linha do tempo e mudança de status da nota."""
 
 import uuid
-from datetime import datetime
 from typing import Any
 
 from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
-from app.models import Invoice, InvoiceEvent
+from app.models import Invoice, InvoiceEvent, utcnow
 
 
 def _uuid(invoice_id: str | uuid.UUID) -> uuid.UUID:
@@ -32,7 +31,7 @@ def log(
                 kind=kind,
                 message=message,
                 data=data,
-                created_at=datetime.now(),
+                created_at=utcnow(),
             )
         )
         session.commit()
@@ -52,10 +51,11 @@ def set_status(
         invoice = session.get(Invoice, _uuid(invoice_id))
         if invoice is not None:
             invoice.status = status
-            invoice.updated_at = datetime.now()
+            invoice.updated_at = utcnow()
             if error_message is not None:
                 invoice.error_message = error_message
         session.commit()
         return
     with SessionLocal() as s:
         set_status(invoice_id, status, session=s, error_message=error_message)
+

@@ -11,7 +11,7 @@ from sqlalchemy import select
 from app.config import settings
 from app.db import SessionLocal
 from app.graph import runner
-from app.models import Invoice, ScheduledPayment, SupplierEmail
+from app.models import Invoice, InvoiceEvent, ScheduledPayment, SupplierEmail
 
 EXPECTED = json.loads((settings.samples_path / "expected.json").read_text(encoding="utf-8"))
 
@@ -67,6 +67,30 @@ def test_sample_02_approval_and_rejection(helpers):
     runner.start_run(other)
     runner.resume_run(other, {"action": "reject", "comment": "Fora do orçamento"})
     assert status_of(other) == "REJECTED"
+
+
+def test_pause_event_is_not_duplicated_on_resume(helpers):
+    make_invoice, status_of = helpers
+    invoice_id = make_invoice("02_nf_ok_acima_limite.pdf")
+    runner.start_run(invoice_id)
+
+    def pause_events() -> int:
+        with SessionLocal() as session:
+            return len(
+                list(
+                    session.scalars(
+                        select(InvoiceEvent).where(
+                            InvoiceEvent.invoice_id == uuid.UUID(invoice_id),
+                            InvoiceEvent.message.like("Execução pausada:%"),
+                        )
+                    )
+                )
+            )
+
+    assert pause_events() == 1
+    runner.resume_run(invoice_id, {"action": "approve"})
+    assert status_of(invoice_id) == "SCHEDULED"
+    assert pause_events() == 1  # o replay do interrupt não duplica o evento
 
 
 def test_sample_03_edited_email_is_sent(helpers):

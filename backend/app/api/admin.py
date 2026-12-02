@@ -1,7 +1,7 @@
 """Admin: fila de pendências e decisões do gestor."""
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
 from sqlalchemy import select
@@ -102,13 +102,13 @@ def decide(
                 decided_by="Bruno",
                 comment=payload.comment,
                 payload=resume,
-                created_at=datetime.now(),
+                created_at=datetime.now(timezone.utc),
             )
         )
         previous_status = invoice.status
         invoice.status = "PROCESSING"
         invoice.pending_action = None
-        invoice.updated_at = datetime.now()
+        invoice.updated_at = datetime.now(timezone.utc)
         session.flush()
         if previous_status != invoice.status:
             events.log(
@@ -123,3 +123,4 @@ def decide(
 
     background_tasks.add_task(runner.resume_run, str(invoice_id), resume)
     return {"status": "ok", "invoice_id": str(invoice_id), "action": payload.action}
+

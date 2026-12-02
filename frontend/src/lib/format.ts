@@ -6,6 +6,23 @@ export function formatBRL(cents: number | null | undefined): string {
   }).format(cents / 100);
 }
 
+/** Converte "1.250,00" ou "1250.00" (reais) em centavos inteiros. */
+export function parseReaisToCents(value: string): number {
+  const cleaned = value.trim().replace(/[R$\s]/g, "");
+  if (!cleaned) return 0;
+  const normalized =
+    cleaned.includes(",") && cleaned.lastIndexOf(",") > cleaned.lastIndexOf(".")
+      ? cleaned.replace(/\./g, "").replace(",", ".")
+      : cleaned.replace(/,/g, "");
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? Math.round(parsed * 100) : 0;
+}
+
+export function centsToReaisInput(cents: number | null | undefined): string {
+  if (cents === null || cents === undefined) return "";
+  return (cents / 100).toFixed(2).replace(".", ",");
+}
+
 export function formatCNPJ(digits: string | null | undefined): string {
   if (!digits) return "—";
   const d = digits.replace(/\D/g, "");

@@ -1,7 +1,7 @@
 """Endpoints de upload, listagem e detalhe das notas."""
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, BackgroundTasks, File, HTTPException, Query, UploadFile
@@ -40,7 +40,7 @@ def submit_bytes(
                     "invoice_id": str(existing.id),
                 },
             )
-        now = datetime.now()
+        now = datetime.now(timezone.utc)
         invoice = Invoice(
             id=uuid.uuid4(),
             original_filename=original_filename,
@@ -107,3 +107,4 @@ def get_invoice_file(invoice_id: uuid.UUID):
         media_type="application/pdf",
         headers={"Content-Disposition": f'inline; filename="{filename}"'},
     )
+

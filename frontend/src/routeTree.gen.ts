@@ -10,20 +10,15 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ExemplosRouteImport } from './routes/exemplos'
 import { Route as PedidosRouteImport } from './routes/pedidos'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminInvoiceIdRouteImport } from './routes/admin/$invoiceId'
 import { Route as NotasInvoiceIdRouteImport } from './routes/notas/$invoiceId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExemplosRoute = ExemplosRouteImport.update({
@@ -36,10 +31,15 @@ const PedidosRoute = PedidosRouteImport.update({
   path: '/pedidos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminInvoiceIdRoute = AdminInvoiceIdRouteImport.update({
-  id: '/$invoiceId',
-  path: '/$invoiceId',
-  getParentRoute: () => AdminRoute,
+  id: '/admin/$invoiceId',
+  path: '/admin/$invoiceId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const NotasInvoiceIdRoute = NotasInvoiceIdRouteImport.update({
   id: '/notas/$invoiceId',
@@ -49,62 +49,63 @@ const NotasInvoiceIdRoute = NotasInvoiceIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRouteWithChildren
   '/exemplos': typeof ExemplosRoute
   '/pedidos': typeof PedidosRoute
   '/admin/$invoiceId': typeof AdminInvoiceIdRoute
   '/notas/$invoiceId': typeof NotasInvoiceIdRoute
+  '/admin/': typeof AdminIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRouteWithChildren
   '/exemplos': typeof ExemplosRoute
   '/pedidos': typeof PedidosRoute
   '/admin/$invoiceId': typeof AdminInvoiceIdRoute
   '/notas/$invoiceId': typeof NotasInvoiceIdRoute
+  '/admin': typeof AdminIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/admin': typeof AdminRouteWithChildren
   '/exemplos': typeof ExemplosRoute
   '/pedidos': typeof PedidosRoute
   '/admin/$invoiceId': typeof AdminInvoiceIdRoute
   '/notas/$invoiceId': typeof NotasInvoiceIdRoute
+  '/admin/': typeof AdminIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/admin'
     | '/exemplos'
     | '/pedidos'
     | '/admin/$invoiceId'
     | '/notas/$invoiceId'
+    | '/admin/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/admin'
     | '/exemplos'
     | '/pedidos'
     | '/admin/$invoiceId'
     | '/notas/$invoiceId'
+    | '/admin'
   id:
     | '__root__'
     | '/'
-    | '/admin'
     | '/exemplos'
     | '/pedidos'
     | '/admin/$invoiceId'
     | '/notas/$invoiceId'
+    | '/admin/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AdminRoute: typeof AdminRouteWithChildren
   ExemplosRoute: typeof ExemplosRoute
   PedidosRoute: typeof PedidosRoute
+  AdminInvoiceIdRoute: typeof AdminInvoiceIdRoute
   NotasInvoiceIdRoute: typeof NotasInvoiceIdRoute
+  AdminIndexRoute: typeof AdminIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -114,13 +115,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/exemplos': {
@@ -137,12 +131,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PedidosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/$invoiceId': {
       id: '/admin/$invoiceId'
-      path: '/$invoiceId'
+      path: '/admin/$invoiceId'
       fullPath: '/admin/$invoiceId'
       preLoaderRoute: typeof AdminInvoiceIdRouteImport
-      parentRoute: typeof AdminRoute
+      parentRoute: typeof rootRouteImport
     }
     '/notas/$invoiceId': {
       id: '/notas/$invoiceId'
@@ -154,22 +155,13 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AdminRouteChildren {
-  AdminInvoiceIdRoute: typeof AdminInvoiceIdRoute
-}
-
-const AdminRouteChildren: AdminRouteChildren = {
-  AdminInvoiceIdRoute: AdminInvoiceIdRoute,
-}
-
-const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AdminRoute: AdminRouteWithChildren,
   ExemplosRoute: ExemplosRoute,
   PedidosRoute: PedidosRoute,
+  AdminInvoiceIdRoute: AdminInvoiceIdRoute,
   NotasInvoiceIdRoute: NotasInvoiceIdRoute,
+  AdminIndexRoute: AdminIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

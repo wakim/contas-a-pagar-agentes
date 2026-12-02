@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pdfplumber
 from langgraph.types import interrupt
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import events
@@ -17,6 +17,7 @@ from app.llm import client
 from app.llm.schemas import InvoiceExtraction
 from app.models import (
     Invoice,
+    InvoiceEvent,
     PurchaseOrder,
     ScheduledPayment,
     Supplier,
@@ -35,17 +36,37 @@ def _invoice(session: Session, invoice_id: str) -> Invoice:
 
 
 def _prepare_waiting(invoice_id: str, node: str, payload: dict) -> None:
-    """Efeitos antes do interrupt(): idempotentes (não inserem eventos duplicados)."""
+    """Efeitos antes do interrupt(): idempotentes (não inserem eventos duplicados).
+
+    Ao retomar, o nó roda de novo e a API já mudou o status para PROCESSING. Para
+    não repetir o evento "pausada", comparamos pausas e decisões humanas deste nó:
+    se já há uma pausa sem a decisão correspondente, este é o replay do interrupt.
+    """
     status = WAITING_STATUS[node]
     with SessionLocal() as session:
         invoice = _invoice(session, invoice_id)
         if invoice is None:
             return
-        changed = invoice.status != status
+        pauses = session.scalar(
+            select(func.count(InvoiceEvent.id)).where(
+                InvoiceEvent.invoice_id == invoice.id,
+                InvoiceEvent.node == node,
+                InvoiceEvent.message.like("Execução pausada:%"),
+            )
+        )
+        decisions = session.scalar(
+            select(func.count(InvoiceEvent.id)).where(
+                InvoiceEvent.invoice_id == invoice.id,
+                InvoiceEvent.node == node,
+                InvoiceEvent.kind == "human",
+            )
+        )
+        first_pause = (pauses or 0) <= (decisions or 0)
+
         invoice.status = status
         invoice.pending_action = payload
         session.commit()
-        if changed:
+        if first_pause:
             events.log(
                 invoice_id,
                 node,

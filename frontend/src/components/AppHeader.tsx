@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { CircleUserRound } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -8,14 +10,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { api } from "@/lib/api";
 import { readUser, saveUser, USERS, type AppUser } from "@/lib/user";
 
 export default function AppHeader() {
   const [user, setUser] = useState<AppUser>(() => readUser());
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setUser(readUser());
+    setMounted(true);
   }, []);
+
+  const queue = useQuery({
+    queryKey: ["admin-queue-count"],
+    queryFn: () => api.adminQueue(),
+    enabled: mounted && user.role === "manager",
+    refetchInterval: 5000,
+  });
 
   function changeUser(value: string) {
     const next = USERS.find((u) => u.name === value) || USERS[0];
@@ -48,8 +60,14 @@ export default function AppHeader() {
           <Link
             to="/admin"
             activeProps={{ className: "font-semibold underline" }}
+            className="flex items-center gap-1"
           >
             Admin
+            {user.role === "manager" && (queue.data?.length ?? 0) > 0 && (
+              <Badge variant="destructive" className="h-5 px-1.5 text-xs">
+                {queue.data?.length}
+              </Badge>
+            )}
           </Link>
         </div>
         <div className="flex items-center gap-2">

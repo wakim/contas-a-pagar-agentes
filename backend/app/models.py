@@ -1,7 +1,7 @@
 """Tabelas SQLAlchemy. Dinheiro sempre em centavos (int)."""
 
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
 from sqlalchemy import Date, DateTime, ForeignKey, Integer, Numeric, String, Text, Uuid
 from sqlalchemy.dialects.postgresql import JSONB
@@ -12,6 +12,11 @@ from app.db import Base
 
 def new_id() -> uuid.UUID:
     return uuid.uuid4()
+
+
+def utcnow() -> datetime:
+    """Sempre UTC com timezone, para o frontend converter para o horário local."""
+    return datetime.now(timezone.utc)
 
 
 class Supplier(Base):
@@ -32,7 +37,7 @@ class PurchaseOrder(Base):
     status: Mapped[str] = mapped_column(Text, nullable=False, default="open")
     total_cents: Mapped[int] = mapped_column(Integer, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=datetime.now
+        DateTime(timezone=True), nullable=False, default=utcnow
     )
 
     supplier: Mapped[Supplier] = relationship()
@@ -75,13 +80,13 @@ class Invoice(Base):
     pending_action: Mapped[dict | None] = mapped_column(JSONB)
     error_message: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=datetime.now
+        DateTime(timezone=True), nullable=False, default=utcnow
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
-        default=datetime.now,
-        onupdate=datetime.now,
+        default=utcnow,
+        onupdate=utcnow,
     )
 
     supplier: Mapped[Supplier | None] = relationship()
@@ -107,7 +112,7 @@ class InvoiceEvent(Base):
     message: Mapped[str] = mapped_column(Text, nullable=False)
     data: Mapped[dict | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=datetime.now
+        DateTime(timezone=True), nullable=False, default=utcnow
     )
 
     invoice: Mapped[Invoice] = relationship(back_populates="events")
@@ -123,7 +128,7 @@ class Decision(Base):
     comment: Mapped[str | None] = mapped_column(Text)
     payload: Mapped[dict | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=datetime.now
+        DateTime(timezone=True), nullable=False, default=utcnow
     )
 
 
@@ -137,7 +142,7 @@ class ScheduledPayment(Base):
     amount_cents: Mapped[int] = mapped_column(Integer, nullable=False)
     due_date: Mapped[date] = mapped_column(Date, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=datetime.now
+        DateTime(timezone=True), nullable=False, default=utcnow
     )
 
 
@@ -151,5 +156,6 @@ class SupplierEmail(Base):
     body: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(Text, nullable=False, default="draft")
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=datetime.now
+        DateTime(timezone=True), nullable=False, default=utcnow
     )
+

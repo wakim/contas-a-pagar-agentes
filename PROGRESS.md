@@ -11,7 +11,7 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
 - Pode adicionar subtarefas, mas não apague nem reordene as existentes.
 - Para retomar um trabalho interrompido: comece pela primeira tarefa `[ ]` deste arquivo.
 
-**Status geral:** Etapa 4 concluída (com Plano B de Python 3.14 registrado)
+**Status geral:** Etapa 5 concluída (com Plano B de Python 3.14 registrado)
 
 ---
 
@@ -146,19 +146,19 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
 
 ## Etapa 5 — Frontend: admin
 
-- [ ] `/admin` — aviso para operador, fila agrupada por tipo, mais antigas primeiro
-- [ ] Contador de pendências no cabeçalho para o gestor
-- [ ] `/admin/$invoiceId` — tela de aprovação
-- [ ] `/admin/$invoiceId` — tela de revisão de e-mail com assunto e corpo editáveis
-- [ ] `/admin/$invoiceId` — tela de revisão manual com formulário e tabela de itens editável
-- [ ] Rejeitar e Descartar pedem confirmação com `AlertDialog`
-- [ ] Toast de sucesso e volta para o detalhe após decidir
+- [x] `/admin` — aviso para operador, fila agrupada por tipo, mais antigas primeiro
+- [x] Contador de pendências no cabeçalho para o gestor
+- [x] `/admin/$invoiceId` — tela de aprovação
+- [x] `/admin/$invoiceId` — tela de revisão de e-mail com assunto e corpo editáveis
+- [x] `/admin/$invoiceId` — tela de revisão manual com formulário e tabela de itens editável
+- [x] Rejeitar e Descartar pedem confirmação com `AlertDialog`
+- [x] Toast de sucesso e volta para o detalhe após decidir
 
 **Verificações**
-- [ ] Como gestor: aprovar o exemplo 02 → `SCHEDULED`
-- [ ] Como gestor: editar o assunto e enviar o e-mail do exemplo 03 → `SUPPLIER_CONTACTED`, com o assunto editado no detalhe
-- [ ] Como gestor: corrigir o total do exemplo 04 para R$ 1.600,00 e reenviar → `SCHEDULED`
-- [ ] Como operadora: o Admin mostra o aviso de permissão
+- [x] Como gestor: aprovar o exemplo 02 → `SCHEDULED`
+- [x] Como gestor: editar o assunto e enviar o e-mail do exemplo 03 → `SUPPLIER_CONTACTED`, com o assunto editado no detalhe
+- [x] Como gestor: corrigir o total do exemplo 04 para R$ 1.600,00 e reenviar → `SCHEDULED`
+- [x] Como operadora: o Admin mostra o aviso de permissão
 
 ---
 
