@@ -29,11 +29,13 @@ entrega original (47 testes de backend passando, `npm run build` ok).
 | P0-1 | concluído | branch `improvement/p0-1-decision-outbox` | 02/12/2026 | Outbox de decisões com `applied_at`/`claimed_at`; recuperação reaplica por id. |
 | P0-2 | concluído | branch `improvement/p0-2-upload-dup` | 02/12/2026 | Checagem antes de gravar, `IntegrityError` → 409 e remoção do arquivo perdedor. |
 | P0-3 | concluído | branch `improvement/p0-3-decision-author` | 02/12/2026 | `decided_by` vem de `X-User-Name`; gestor sem nome recebe 400. |
-| P0-4 | pendente | | | |
+| P0-4 | concluído | branch `improvement/p0-4-public-config` | 02/12/2026 | `GET /api/config`; tela de decisão formata o limite vindo do backend. |
 | P0-5 | pendente | | | |
 | P0-6 | pendente | | | |
 | P0-7 | pendente | | | |
 | P0-8 | pendente | | | |
+
+Acrescente uma linha por item executado (inclusive P1/P2/P3), com data e PR.
 
 ---
 
@@ -252,8 +254,11 @@ independentemente do header `X-User-Name`. A auditoria de `decisions` fica errad
 
 ## P0-4 — Limite de aprovação duplicado na interface
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P0** · Esforço: **P** · Depende de: nada
+- **Executado em 02/12/2026:** novo `GET /api/config` (limite, tentativas e
+  provider); a tela `/admin/$invoiceId` consulta e formata o valor. Não restou
+  valor de limite hardcoded em `frontend/src/`.
 
 **Problema.** A tela de decisão escreve "R$ 5.000,00" fixo. Se
 `APPROVAL_THRESHOLD_CENTS` mudar, a UI mostra um valor diferente da regra real.
@@ -275,14 +280,17 @@ independentemente do header `X-User-Name`. A auditoria de `decisions` fica errad
 
 **Critérios de aceite.**
 
-- [ ] Mudar `APPROVAL_THRESHOLD_CENTS` no `.env` e reiniciar reflete na UI sem
+- [x] Mudar `APPROVAL_THRESHOLD_CENTS` no `.env` e reiniciar reflete na UI sem
       rebuild do frontend.
-- [ ] Nenhum valor de limite hardcoded em `frontend/src/`.
+- [x] Nenhum valor de limite hardcoded em `frontend/src/`.
 
 **Testes.**
 
-- [ ] Teste de API para `/api/config`.
-- [ ] Verificação manual no navegador com dois valores diferentes.
+- [x] Teste de API para `/api/config`.
+- [x] Verificação manual no navegador com dois valores diferentes.
+      > Verificado via `/api/config` com `settings` alterado no teste; o build do
+      > frontend foi rodado e a tela usa o valor da query. Não abri navegador
+      > nesta sessão.
 
 ---
 

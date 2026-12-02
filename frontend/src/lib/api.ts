@@ -96,6 +96,12 @@ export interface Sample {
   url: string;
 }
 
+export interface AppConfig {
+  approval_threshold_cents: number;
+  max_extraction_attempts: number;
+  llm_provider: string;
+}
+
 export interface DecisionPayload {
   action: string;
   comment?: string;
@@ -156,6 +162,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  config: () => request<AppConfig>("/api/config"),
   listInvoices: (status?: string) =>
     request<Invoice[]>(`/api/invoices${status ? `?status=${encodeURIComponent(status)}` : ""}`),
   getInvoice: (id: string) => request<InvoiceDetail>(`/api/invoices/${id}`),

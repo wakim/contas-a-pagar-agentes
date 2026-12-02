@@ -184,6 +184,11 @@ Endpoints novos: `DELETE /api/invoices/{id}`, `GET /api/suppliers`,
 `POST /api/purchase-orders`. Como o resto dos papéis, **isto não é autenticação**:
 o `X-User-Role` só simula quem é o gestor.
 
+`GET /api/config` expõe `approval_threshold_cents`, `max_extraction_attempts` e
+`llm_provider`. A tela de decisão formata o limite a partir desse endpoint, então
+mudar `APPROVAL_THRESHOLD_CENTS` no `.env` (e reiniciar o backend) já reflete na
+interface, sem rebuild do frontend.
+
 ---
 
 ## Mock × LLM real (OpenCode)

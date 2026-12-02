@@ -247,3 +247,15 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
   ajustados para enviar `X-User-Name: Bruno`.
 - Testes em `tests/test_decision_audit.py`: dois nomes distintos, gestor sem nome
   (400, sem decisão) e operador com nome (403).
+
+### P0-4 — Limite de aprovação vindo do backend
+
+- Novo `GET /api/config` (router `app/api/public_config.py`) devolve
+  `approval_threshold_cents`, `max_extraction_attempts` e `llm_provider`. É
+  público e não expõe segredo nenhum.
+- A tela `/admin/$invoiceId` busca a configuração com TanStack Query
+  (`staleTime` de 5 min) e formata o limite com `formatBRL`; não há mais
+  "R$ 5.000,00" no frontend.
+- `tests/test_config_api.py` cobre o endpoint e a mudança do valor via settings.
+  Não houve verificação visual em navegador nesta sessão; a tela foi validada
+  pelo build e pela leitura do endpoint.

@@ -91,6 +91,13 @@ function DecisionPage() {
     queryFn: () => api.getInvoice(invoiceId),
   });
 
+  // O limite é regra do backend: a UI só formata o valor configurado.
+  const configQuery = useQuery({
+    queryKey: ["config"],
+    queryFn: api.config,
+    staleTime: 5 * 60 * 1000,
+  });
+
   useEffect(() => {
     if (!query.data) return;
     if (form === null && query.data.status === "WAITING_MANUAL_REVIEW") {
@@ -202,7 +209,11 @@ function DecisionPage() {
               <CardContent className="space-y-3">
                 <p className="text-sm">
                   Valor <strong>{formatBRL(Number(invoice.extracted_data?.total_cents ?? 0))}</strong>{" "}
-                  acima do limite de R$ 5.000,00.
+                  acima do limite de{" "}
+                  {configQuery.data
+                    ? formatBRL(configQuery.data.approval_threshold_cents)
+                    : "configurado"}
+                  .
                 </p>
                 <div className="space-y-1 text-sm text-muted-foreground">
                   <p>Fornecedor: {String(invoice.extracted_data?.supplier_name ?? "—")}</p>

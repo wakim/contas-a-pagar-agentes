@@ -135,3 +135,11 @@ class HealthOut(BaseModel):
     status: str
     db: bool
     llm_provider: str
+
+
+class AppConfigOut(BaseModel):
+    """Configuração pública que a interface precisa para não repetir regras."""
+
+    approval_threshold_cents: int
+    max_extraction_attempts: int
+    llm_provider: str
