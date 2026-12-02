@@ -39,8 +39,6 @@ class PurchaseOrderOut(ORMModel):
 class InvoiceOut(ORMModel):
     id: str
     original_filename: str | None
-    stored_path: str
-    sha256: str
     status: str
     doc_type: str | None = None
     extracted_data: dict[str, Any] | None = None
@@ -51,6 +49,24 @@ class InvoiceOut(ORMModel):
     purchase_order_id: str | None = None
     pending_action: dict[str, Any] | None = None
     error_message: str | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class InvoiceListItem(ORMModel):
+    """Payload enxuto da lista e da fila: sem JSON pesado nem caminho interno."""
+
+    id: str
+    original_filename: str | None
+    status: str
+    doc_type: str | None = None
+    extraction_attempts: int = 0
+    supplier_id: str | None = None
+    purchase_order_id: str | None = None
+    error_message: str | None = None
+    supplier_name: str | None = None
+    document_number: str | None = None
+    total_cents: int | None = None
     created_at: datetime
     updated_at: datetime
 

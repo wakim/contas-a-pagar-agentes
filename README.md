@@ -245,6 +245,20 @@ Notas importantes:
 
 ---
 
+## API: listas e paginação
+
+- `GET /api/invoices` e `GET /api/admin/queue` aceitam `limit` (padrão 50,
+  máximo 200) e `offset` (padrão 0), por exemplo
+  `GET /api/invoices?status=SCHEDULED&limit=20&offset=40`.
+- A lista devolve um payload enxuto (`InvoiceListItem`): identificadores, status,
+  fornecedor, número e valor resumidos. O JSON completo (`extracted_data`,
+  `pending_action`) fica em `GET /api/invoices/{id}`, e caminhos internos
+  (`stored_path`, `sha256`) não são mais expostos.
+- O detalhe carrega fornecedor, pedido com itens, eventos, e-mail e pagamento em
+  um número previsível de queries (`selectinload`).
+
+---
+
 ## Onde está o loop e onde está o grafo
 
 - **O loop** é `extract_invoice ⇄ validate_extraction`. O nó `extract_invoice`

@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from sqlalchemy import select
 
 from app import events
@@ -18,25 +18,34 @@ from app.domain.status import (
 from app.graph import runner
 from app.llm.schemas import InvoiceExtraction
 from app.models import Decision, Invoice
-from app.schemas import DecisionRequest, InvoiceOut
-from app.serialize import invoice_out
+from app.schemas import DecisionRequest, InvoiceListItem
+from app.serialize import invoice_list_item
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 WAITING_VALUES = tuple(status.value for status in WAITING_STATUSES)
 
 
-@router.get("/queue", response_model=list[InvoiceOut], dependencies=[Depends(require_manager)])
-def queue():
+@router.get(
+    "/queue",
+    response_model=list[InvoiceListItem],
+    dependencies=[Depends(require_manager)],
+)
+def queue(
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+):
     with SessionLocal() as session:
         invoices = list(
             session.scalars(
                 select(Invoice)
                 .where(Invoice.status.in_(WAITING_VALUES))
                 .order_by(Invoice.updated_at.asc())
+                .limit(limit)
+                .offset(offset)
             )
         )
-        return [invoice_out(i) for i in invoices]
+        return [invoice_list_item(i) for i in invoices]
 
 
 @router.post("/invoices/{invoice_id}/retry")

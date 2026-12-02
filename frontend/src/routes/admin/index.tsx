@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/StatusBadge";
-import { api, type Invoice } from "@/lib/api";
+import { api, type InvoiceListItem } from "@/lib/api";
 import { formatBRL, formatRelative } from "@/lib/format";
 import { readUser, saveUser, USERS, type AppUser } from "@/lib/user";
 
@@ -19,8 +19,8 @@ const GROUPS: Array<{ title: string; statuses: string[] }> = [
   { title: "Revisão manual de dados", statuses: ["WAITING_MANUAL_REVIEW"] },
 ];
 
-function valueOf(invoice: Invoice): number {
-  return Number(invoice.extracted_data?.total_cents ?? 0);
+function valueOf(invoice: InvoiceListItem): number {
+  return invoice.total_cents ?? 0;
 }
 
 function AdminPage() {
@@ -94,13 +94,13 @@ function AdminPage() {
                 <Card key={invoice.id}>
                   <CardHeader className="flex-row items-start justify-between gap-2 space-y-0">
                     <CardTitle className="text-base">
-                      {String(invoice.extracted_data?.supplier_name ?? invoice.original_filename)}
+                      {invoice.supplier_name ?? invoice.original_filename}
                     </CardTitle>
                     <StatusBadge status={invoice.status} />
                   </CardHeader>
                   <CardContent className="space-y-2 text-sm">
                     <p>
-                      Nota {String(invoice.extracted_data?.document_number ?? "—")} ·{" "}
+                      Nota {invoice.document_number ?? "—"} ·{" "}
                       <strong>{formatBRL(valueOf(invoice))}</strong>
                     </p>
                     <p className="text-muted-foreground">

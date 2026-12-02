@@ -13,11 +13,25 @@ export type InvoiceStatus =
   | "REJECTED"
   | "FAILED";
 
+export interface InvoiceListItem {
+  id: string;
+  original_filename: string | null;
+  status: InvoiceStatus;
+  doc_type: string | null;
+  extraction_attempts: number;
+  supplier_id: string | null;
+  purchase_order_id: string | null;
+  error_message: string | null;
+  supplier_name: string | null;
+  document_number: string | null;
+  total_cents: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Invoice {
   id: string;
   original_filename: string | null;
-  stored_path: string;
-  sha256: string;
   status: InvoiceStatus;
   doc_type: string | null;
   extracted_data: Record<string, unknown> | null;
@@ -164,7 +178,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   config: () => request<AppConfig>("/api/config"),
   listInvoices: (status?: string) =>
-    request<Invoice[]>(`/api/invoices${status ? `?status=${encodeURIComponent(status)}` : ""}`),
+    request<InvoiceListItem[]>(
+      `/api/invoices${status ? `?status=${encodeURIComponent(status)}` : ""}`,
+    ),
   getInvoice: (id: string) => request<InvoiceDetail>(`/api/invoices/${id}`),
   deleteInvoice: (id: string) =>
     request<void>(`/api/invoices/${id}`, { method: "DELETE" }),
@@ -176,7 +192,7 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   suppliers: () => request<Supplier[]>("/api/suppliers"),
-  adminQueue: () => request<Invoice[]>("/api/admin/queue"),
+  adminQueue: () => request<InvoiceListItem[]>("/api/admin/queue"),
   graph: () => request<{ mermaid: string }>("/api/graph"),
   submitSample: (name: string) =>
     request<Invoice>(`/api/samples/${encodeURIComponent(name)}/submit`, { method: "POST" }),

@@ -18,7 +18,7 @@ from fastapi import (
 from fastapi.responses import FileResponse
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app import events, storage
 from app.api.deps import require_manager
@@ -29,11 +29,12 @@ from app.models import (
     Decision,
     Invoice,
     InvoiceEvent,
+    PurchaseOrder,
     ScheduledPayment,
     SupplierEmail,
 )
-from app.schemas import InvoiceDetail, InvoiceOut
-from app.serialize import invoice_detail, invoice_out
+from app.schemas import InvoiceDetail, InvoiceListItem, InvoiceOut
+from app.serialize import invoice_detail, invoice_list_item, invoice_out
 
 router = APIRouter(prefix="/api/invoices", tags=["invoices"])
 
@@ -133,8 +134,12 @@ def upload_invoice(
     return submit_bytes(content, file.filename or "arquivo.pdf", background_tasks)
 
 
-@router.get("", response_model=list[InvoiceOut])
-def list_invoices(status: str | None = Query(default=None)):
+@router.get("", response_model=list[InvoiceListItem])
+def list_invoices(
+    status: str | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+):
     if status is not None:
         try:
             InvoiceStatus(status)
@@ -146,14 +151,24 @@ def list_invoices(status: str | None = Query(default=None)):
         query = select(Invoice)
         if status:
             query = query.where(Invoice.status == status)
-        query = query.order_by(Invoice.created_at.desc())
-        return [invoice_out(i) for i in session.scalars(query)]
+        query = query.order_by(Invoice.created_at.desc()).limit(limit).offset(offset)
+        return [invoice_list_item(i) for i in session.scalars(query)]
 
 
 @router.get("/{invoice_id}", response_model=InvoiceDetail)
 def get_invoice(invoice_id: uuid.UUID):
     with SessionLocal() as session:
-        invoice = session.get(Invoice, invoice_id)
+        invoice = session.scalar(
+            select(Invoice)
+            .options(
+                selectinload(Invoice.events),
+                selectinload(Invoice.supplier_emails),
+                selectinload(Invoice.scheduled_payment),
+                selectinload(Invoice.supplier),
+                selectinload(Invoice.purchase_order).selectinload(PurchaseOrder.items),
+            )
+            .where(Invoice.id == invoice_id)
+        )
         if invoice is None:
             raise HTTPException(status_code=404, detail="Nota não encontrada.")
         return invoice_detail(invoice)

@@ -33,7 +33,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { StatusBadge } from "@/components/StatusBadge";
 import { UploadDropzone } from "@/components/UploadDropzone";
-import { api, type Invoice } from "@/lib/api";
+import { api, type InvoiceListItem } from "@/lib/api";
 import { formatBRL, formatDateTime, isRunning } from "@/lib/format";
 import { readUser } from "@/lib/user";
 
@@ -52,15 +52,10 @@ const STATUS_OPTIONS = [
   ["FAILED", "Falha"],
 ];
 
-function field(invoice: Invoice, key: string): string {
-  const value = invoice.extracted_data?.[key];
-  return value === undefined || value === null ? "—" : String(value);
-}
-
 function InvoicesPage() {
   const [filter, setFilter] = useState("all");
   const [user] = useState(() => readUser());
-  const [pendingDelete, setPendingDelete] = useState<Invoice | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<InvoiceListItem | null>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const status = filter === "all" ? undefined : filter;
@@ -170,9 +165,9 @@ function InvoicesPage() {
                     }
                   >
                     <TableCell className="font-medium">{invoice.original_filename}</TableCell>
-                    <TableCell>{field(invoice, "supplier_name")}</TableCell>
-                    <TableCell>{field(invoice, "document_number")}</TableCell>
-                    <TableCell>{formatBRL(Number(field(invoice, "total_cents")) || 0)}</TableCell>
+                    <TableCell>{invoice.supplier_name ?? "—"}</TableCell>
+                    <TableCell>{invoice.document_number ?? "—"}</TableCell>
+                    <TableCell>{formatBRL(invoice.total_cents ?? 0)}</TableCell>
                     <TableCell>
                       <StatusBadge status={invoice.status} />
                     </TableCell>

@@ -5,9 +5,9 @@ das Etapas 0–7. Ele é autocontido: uma sessão nova consegue executar qualque
 sem depender do histórico do chat.
 
 **Status geral:** **P0 concluído em 02/12/2026** (P0-1 a P0-8; 78 testes de
-backend passando e `npm run build` ok). **P3-3 e P1-1 concluídos em 02/12/2026**
-(Alembic; enums e máquina de estados). P1 restante, P2 e os demais P3 seguem
-pendentes.
+backend passando e `npm run build` ok). **P3-3, P1-1 e P1-2 concluídos em
+02/12/2026** (Alembic; enums/máquina de estados; índices/paginação). P1 restante,
+P2 e os demais P3 seguem pendentes.
 
 **Como usar (agente):**
 
@@ -38,6 +38,7 @@ pendentes.
 | P0-8 | concluído | branch `improvement/p0-8-init-model-cache` | 02/12/2026 | Lock com double-check em `init_graph`; LRU de 64 modelos. |
 | P3-3 | concluído | commit 11f58fd | 02/12/2026 | Alembic com migração inicial completa e `upgrade head` no startup. |
 | P1-1 | concluído | commit 7e42691 | 02/12/2026 | StrEnums, CHECK constraints e máquina de estados única. |
+| P1-2 | concluído | commit PENDENTE_P12 | 02/12/2026 | Índices, `limit/offset` e `InvoiceListItem` enxuto. |
 
 Acrescente uma linha por item executado (inclusive P1/P2/P3), com data e PR.
 
@@ -516,8 +517,11 @@ transições estão espalhadas entre nós e API.
 
 ## P1-2 — Índices, paginação e payload de lista enxuto
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P1** · Esforço: **M** · Depende de: P3-3 (ideal) ou recriação do banco
+- **Executado em 02/12/2026:** `InvoiceListItem`, `limit/offset` (50/200), índices
+  na migração `0003_list_indexes` e `selectinload` no detalhe. `stored_path` e
+  `sha256` saíram da API pública.
 
 **Problema.** A listagem e a fila do Admin retornam tudo, com `extracted_data`
 completo. Não há índice em `status` nem em `invoice_events.invoice_id/created_at`.
@@ -547,16 +551,16 @@ Isso degrada rápido com volume.
 
 **Critérios de aceite.**
 
-- [ ] Lista responde rápido com muitos registros e não envia JSON pesado.
-- [ ] Paginação funciona e é documentada no README.
-- [ ] Detalhe faz um número previsível de queries.
-- [ ] Nenhum caminho interno vaza para o frontend.
+- [x] Lista responde rápido com muitos registros e não envia JSON pesado.
+- [x] Paginação funciona e é documentada no README.
+- [x] Detalhe faz um número previsível de queries.
+- [x] Nenhum caminho interno vaza para o frontend.
 
 **Testes.**
 
-- [ ] Teste de paginação (limites e offsets).
-- [ ] Teste de contrato do `InvoiceListItem`.
-- [ ] Teste de detalhe com relacionamentos.
+- [x] Teste de paginação (limites e offsets).
+- [x] Teste de contrato do `InvoiceListItem`.
+- [x] Teste de detalhe com relacionamentos.
 
 ---
 

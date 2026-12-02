@@ -4,9 +4,17 @@ from app.models import Invoice, PurchaseOrder
 from app.schemas import (
     InvoiceDetail,
     InvoiceEventOut,
+    InvoiceListItem,
     InvoiceOut,
     PurchaseOrderOut,
 )
+
+
+def _as_int(value) -> int | None:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def purchase_order_out(po: PurchaseOrder) -> PurchaseOrderOut:
@@ -40,8 +48,6 @@ def invoice_out(invoice: Invoice) -> InvoiceOut:
     return InvoiceOut(
         id=str(invoice.id),
         original_filename=invoice.original_filename,
-        stored_path=invoice.stored_path,
-        sha256=invoice.sha256,
         status=invoice.status,
         doc_type=invoice.doc_type,
         extracted_data=invoice.extracted_data,
@@ -52,6 +58,26 @@ def invoice_out(invoice: Invoice) -> InvoiceOut:
         purchase_order_id=str(invoice.purchase_order_id) if invoice.purchase_order_id else None,
         pending_action=invoice.pending_action,
         error_message=invoice.error_message,
+        created_at=invoice.created_at,
+        updated_at=invoice.updated_at,
+    )
+
+
+def invoice_list_item(invoice: Invoice) -> InvoiceListItem:
+    """Resumo para tabela/fila; espelha só os campos que a UI realmente usa."""
+    extracted = invoice.extracted_data or {}
+    return InvoiceListItem(
+        id=str(invoice.id),
+        original_filename=invoice.original_filename,
+        status=invoice.status,
+        doc_type=invoice.doc_type,
+        extraction_attempts=invoice.extraction_attempts,
+        supplier_id=str(invoice.supplier_id) if invoice.supplier_id else None,
+        purchase_order_id=str(invoice.purchase_order_id) if invoice.purchase_order_id else None,
+        error_message=invoice.error_message,
+        supplier_name=extracted.get("supplier_name"),
+        document_number=extracted.get("document_number"),
+        total_cents=_as_int(extracted.get("total_cents")),
         created_at=invoice.created_at,
         updated_at=invoice.updated_at,
     )
@@ -110,4 +136,4 @@ def invoice_detail(invoice: Invoice) -> InvoiceDetail:
     return InvoiceDetail(**data)
 
 
-__all__ = ["invoice_out", "invoice_detail", "ScheduledPayment"]
+__all__ = ["invoice_out", "invoice_list_item", "invoice_detail", "ScheduledPayment"]

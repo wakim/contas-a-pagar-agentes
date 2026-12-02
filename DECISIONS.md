@@ -355,3 +355,20 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
   de devolver lista vazia silenciosamente.
 - `tests/test_status.py` cobre transições permitidas/proibidas, status
   desconhecido, tabela de ações, `kind` inválido e o CHECK direto no banco.
+
+### P1-2 — Índices, paginação e payload de lista
+
+- `GET /api/invoices` e `GET /api/admin/queue` ganharam `limit` (1–200, padrão 50)
+  e `offset`. A lista/fila devolve `InvoiceListItem`: sem `extracted_data`,
+  `pending_action`, `stored_path` ou `sha256`; inclui apenas os resumos usados pela
+  tabela (`supplier_name`, `document_number`, `total_cents`).
+- `stored_path` e `sha256` saíram de todas as respostas públicas, inclusive do
+  detalhe. O caminho continua só no banco/servidor.
+- Índices novos (migração `0003_list_indexes`): `invoices(status, created_at)`,
+  `invoices(created_at)`, `invoice_events(invoice_id, created_at)` e
+  `invoice_events(kind)`.
+- O detalhe usa `selectinload` para fornecedor, pedido+itens, eventos, e-mails e
+  pagamento, evitando N+1.
+- `tests/test_api_pagination.py` cobre contrato do payload, limites/offsets,
+  filtro por status, 422 para status/limite inválidos, fila do gestor e detalhe
+  com relacionamentos. O README documenta os parâmetros.

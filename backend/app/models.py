@@ -8,6 +8,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
@@ -97,6 +98,8 @@ class Invoice(Base):
             "doc_type IS NULL OR doc_type IN ('nota_fiscal', 'outro')",
             name="ck_invoices_doc_type",
         ),
+        Index("ix_invoices_status_created_at", "status", "created_at"),
+        Index("ix_invoices_created_at", "created_at"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
@@ -147,6 +150,8 @@ class InvoiceEvent(Base):
             "kind IN ('info', 'warning', 'error', 'llm', 'human')",
             name="ck_invoice_events_kind",
         ),
+        Index("ix_invoice_events_invoice_id_created_at", "invoice_id", "created_at"),
+        Index("ix_invoice_events_kind", "kind"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
