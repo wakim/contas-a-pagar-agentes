@@ -164,7 +164,7 @@ def get_invoice_file(invoice_id: uuid.UUID):
     return FileResponse(
         path,
         media_type="application/pdf",
-        headers={"Content-Disposition": f'inline; filename="{filename}"'},
+        headers={"Content-Disposition": storage.content_disposition(filename)},
     )
 
 

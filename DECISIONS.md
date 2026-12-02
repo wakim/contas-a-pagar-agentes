@@ -276,3 +276,15 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
   garante `bytes_read == 0` quando o tamanho declarado estoura, leitura parcial
   quando o stream mente, aceite de exatamente 10 MB, vazio e `Content-Length`
   grande.
+
+### P0-6 — Content-Disposition seguro
+
+- `storage.content_disposition(filename, disposition="inline")` centraliza o
+  header usado por `/api/invoices/{id}/file` e `/api/samples/{name}/file`.
+- O fallback `filename="..."` aceita só `[A-Za-z0-9._-]`; barras, aspas, CR/LF e
+  acentos viram `_`. O nome real vai em `filename*=UTF-8''<percent-encoded>`
+  (RFC 5987), então o navegador ainda mostra acentos corretamente.
+- `Path(filename).name` também remove diretórios (`../../`), evitando que o nome
+  sugira outro caminho.
+- `tests/test_content_disposition.py` cobre aspas/CRLF, acentos e o header real
+  de uma nota e de um exemplo.

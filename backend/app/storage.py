@@ -3,6 +3,7 @@
 import hashlib
 import uuid
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import UploadFile
 
@@ -39,6 +40,26 @@ def write_pdf(data: bytes) -> str:
     settings.storage_path.mkdir(parents=True, exist_ok=True)
     (settings.storage_path / stored).write_bytes(data)
     return stored
+
+
+def content_disposition(filename: str, disposition: str = "inline") -> str:
+    """Monta um Content-Disposition seguro para nomes hostis.
+
+    - `filename=` (fallback ASCII) só aceita [A-Za-z0-9._-]; remove barras,
+      aspas, CR/LF e troca acentos por `_`.
+    - `filename*=UTF-8''...` (RFC 5987) preserva o nome real percent-encoded,
+      então o navegador mostra acentos corretamente.
+    """
+    name = Path(filename).name or "arquivo.pdf"
+    fallback = "".join(
+        char if (char.isascii() and (char.isalnum() or char in "._-")) else "_"
+        for char in name
+    )
+    fallback = fallback.strip("._-") or "arquivo.pdf"
+    return (
+        f'{disposition}; filename="{fallback}"; '
+        f"filename*=UTF-8''{quote(name, safe='')}"
+    )
 
 
 def pdf_path(stored_path: str) -> Path:

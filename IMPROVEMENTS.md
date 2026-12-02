@@ -31,7 +31,7 @@ entrega original (47 testes de backend passando, `npm run build` ok).
 | P0-3 | concluído | branch `improvement/p0-3-decision-author` | 02/12/2026 | `decided_by` vem de `X-User-Name`; gestor sem nome recebe 400. |
 | P0-4 | concluído | branch `improvement/p0-4-public-config` | 02/12/2026 | `GET /api/config`; tela de decisão formata o limite vindo do backend. |
 | P0-5 | concluído | branch `improvement/p0-5-upload-limit` | 02/12/2026 | Leitura em chunks + `size`/`Content-Length`; arquivo vazio com mensagem própria. |
-| P0-6 | pendente | | | |
+| P0-6 | concluído | branch `improvement/p0-6-content-disposition` | 02/12/2026 | Fallback ASCII + `filename*=UTF-8''`; nome hostil não quebra o header. |
 | P0-7 | pendente | | | |
 | P0-8 | pendente | | | |
 
@@ -333,8 +333,11 @@ checa os 10 MB. Um upload grande consome memória antes de ser rejeitado.
 
 ## P0-6 — Sanitizar o nome do arquivo no `Content-Disposition`
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P0** · Esforço: **P** · Depende de: nada
+- **Executado em 02/12/2026:** `storage.content_disposition` gera fallback ASCII
+  restrito a `[A-Za-z0-9._-]` e `filename*=UTF-8''...`; usado no PDF da nota e
+  no PDF de exemplo.
 
 **Problema.** O header de `GET /api/invoices/{id}/file` usa o nome original sem
 sanitizar. Aspas, barras ou quebras de linha podem quebrar ou forjar o header.
@@ -355,13 +358,13 @@ sanitizar. Aspas, barras ou quebras de linha podem quebrar ou forjar o header.
 
 **Critérios de aceite.**
 
-- [ ] Nome com aspas/quebra de linha não gera header inválido e o download
+- [x] Nome com aspas/quebra de linha não gera header inválido e o download
       funciona.
-- [ ] Nome com acentos aparece corretamente no navegador.
+- [x] Nome com acentos aparece corretamente no navegador.
 
 **Testes.**
 
-- [ ] Teste de API verificando o header para nomes hostis.
+- [x] Teste de API verificando o header para nomes hostis.
 
 ---
 

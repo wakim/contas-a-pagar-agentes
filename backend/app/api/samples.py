@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from fastapi.responses import FileResponse
 
+from app import storage
 from app.api.invoices import submit_bytes
 from app.config import settings
 from app.schemas import InvoiceOut, SampleOut
@@ -56,7 +57,7 @@ def sample_file(name: str):
     return FileResponse(
         path,
         media_type="application/pdf",
-        headers={"Content-Disposition": f'inline; filename="{name}"'},
+        headers={"Content-Disposition": storage.content_disposition(name)},
     )
 
 
