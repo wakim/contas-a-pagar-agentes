@@ -19,6 +19,8 @@ from app.models import Decision, Invoice, utcnow
 
 graph = None
 pool: ConnectionPool | None = None
+# Duas BackgroundTasks no primeiro uso poderiam criar dois pools/grafos.
+_init_lock = threading.Lock()
 
 # Uma decisão "em voo" pode ser reclamada por outro worker depois deste tempo
 # (ex.: processo morreu entre reclamar e aplicar). Evita retomada dupla.
@@ -28,29 +30,34 @@ DECISION_CLAIM_TIMEOUT = timedelta(minutes=10)
 def init_graph() -> None:
     """Chamado no startup: cria o pool, roda setup() e compila o grafo."""
     global graph, pool
-    if graph is not None:
+    if graph is not None:  # double-check fora do lock: caminho rápido
         return
-    pool = ConnectionPool(
-        conninfo=settings.checkpoint_database_url,
-        kwargs={
-            "autocommit": True,
-            "prepare_threshold": 0,
-            "row_factory": dict_row,
-        },
-        open=True,
-    )
-    from langgraph.checkpoint.postgres import PostgresSaver
+    with _init_lock:
+        if graph is not None:
+            return
+        pool = ConnectionPool(
+            conninfo=settings.checkpoint_database_url,
+            kwargs={
+                "autocommit": True,
+                "prepare_threshold": 0,
+                "row_factory": dict_row,
+            },
+            open=True,
+        )
+        from langgraph.checkpoint.postgres import PostgresSaver
 
-    checkpointer = PostgresSaver(pool)
-    checkpointer.setup()  # cria as tabelas de checkpoints
-    graph = builder.builder.compile(checkpointer=checkpointer)
+        checkpointer = PostgresSaver(pool)
+        checkpointer.setup()  # cria as tabelas de checkpoints
+        graph = builder.builder.compile(checkpointer=checkpointer)
 
 
 def close_graph() -> None:
-    global pool
-    if pool is not None:
-        pool.close()
-        pool = None
+    global graph, pool
+    with _init_lock:
+        if pool is not None:
+            pool.close()
+            pool = None
+        graph = None
 
 
 def config_for(invoice_id: str) -> dict[str, Any]:

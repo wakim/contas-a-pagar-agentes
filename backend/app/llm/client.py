@@ -1,6 +1,8 @@
 """Cliente LLM: mock determinístico ou gateway OpenCode (API compatível com OpenAI)."""
 
+import threading
 import time
+from collections import OrderedDict
 from typing import Any, Callable
 
 from app import events
@@ -8,35 +10,60 @@ from app.config import settings
 from app.llm import mock, prompts
 from app.llm.schemas import Classification, InvoiceExtraction, SupplierEmail
 
-_chat_models: dict[str, Any] = {}
+# Um modelo por nota daria crescimento sem limite. O LRU limita a memória; se uma
+# sessão for evictada, o gateway simplesmente recria a sessão na próxima chamada
+# (o session id continua sendo enviado em cada request).
+MAX_CACHED_MODELS = 64
+_chat_models: OrderedDict[str, Any] = OrderedDict()
+_models_lock = threading.Lock()
 
 # O plano OpenCode Go exige um session ID estável por conversa e um user agent
 # próprio; sem eles o gateway responde 400. Uma nota (thread) = uma conversa.
 USER_AGENT = "contas-a-pagar-agentes/1.0"
 
 
-def _chat(session_id: str = "standalone"):
-    if session_id not in _chat_models:
-        from langchain_openai import ChatOpenAI
+def _cache_get(session_id: str) -> Any | None:
+    with _models_lock:
+        model = _chat_models.get(session_id)
+        if model is not None:
+            _chat_models.move_to_end(session_id)
+        return model
 
-        if not settings.opencode_api_key:
-            raise RuntimeError(
-                "OPENCODE_API_KEY não configurado. Defina a chave em backend/.env "
-                "ou use LLM_PROVIDER=mock."
-            )
-        _chat_models[session_id] = ChatOpenAI(
-            model=settings.llm_model,
-            base_url=settings.opencode_base_url,
-            api_key=settings.opencode_api_key,
-            temperature=0,
-            timeout=60,
-            max_retries=2,
-            default_headers={
-                "x-opencode-session": session_id,
-                "User-Agent": USER_AGENT,
-            },
+
+def _cache_put(session_id: str, model: Any) -> None:
+    with _models_lock:
+        _chat_models[session_id] = model
+        _chat_models.move_to_end(session_id)
+        while len(_chat_models) > MAX_CACHED_MODELS:
+            _chat_models.popitem(last=False)
+
+
+def _chat(session_id: str = "standalone"):
+    cached = _cache_get(session_id)
+    if cached is not None:
+        return cached
+
+    from langchain_openai import ChatOpenAI
+
+    if not settings.opencode_api_key:
+        raise RuntimeError(
+            "OPENCODE_API_KEY não configurado. Defina a chave em backend/.env "
+            "ou use LLM_PROVIDER=mock."
         )
-    return _chat_models[session_id]
+    model = ChatOpenAI(
+        model=settings.llm_model,
+        base_url=settings.opencode_base_url,
+        api_key=settings.opencode_api_key,
+        temperature=0,
+        timeout=60,
+        max_retries=2,
+        default_headers={
+            "x-opencode-session": session_id,
+            "User-Agent": USER_AGENT,
+        },
+    )
+    _cache_put(session_id, model)
+    return model
 
 
 def _friendly_error(exc: Exception) -> RuntimeError:

@@ -306,3 +306,17 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
   checkpoint, retry sem checkpoint, retry com falha simulada na extração
   (checkpoint) até `SCHEDULED`, 403 para operador e 409 fora de `FAILED`. O
   pagamento é contado para garantir que o retry não duplica linhas.
+
+### P0-8 — Concorrência do grafo e cache de modelos
+
+- `init_graph` usa `threading.Lock` com double-check: duas `BackgroundTasks` no
+  primeiro uso não criam pools/grafos duplicados. `close_graph` agora também
+  zera `graph` (antes ficava um grafo apontando para um pool fechado).
+- O cache `_chat_models` virou um `OrderedDict` protegido por lock, com
+  `MAX_CACHED_MODELS = 64`. `_cache_get` move a sessão para o fim (LRU) e
+  `_cache_put` remove a mais antiga quando passa do limite. Se uma sessão for
+  evictada, o gateway recria a conversa na próxima chamada; o
+  `x-opencode-session` continua sendo enviado em cada request, então a
+  continuidade não depende do objeto em memória.
+- `tests/test_runtime_guards.py`: 8 threads chamando `init_graph` obtêm a mesma
+  instância, e o cache limita o tamanho e respeita a ordem LRU, sem rede.

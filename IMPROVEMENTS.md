@@ -33,7 +33,7 @@ entrega original (47 testes de backend passando, `npm run build` ok).
 | P0-5 | concluído | branch `improvement/p0-5-upload-limit` | 02/12/2026 | Leitura em chunks + `size`/`Content-Length`; arquivo vazio com mensagem própria. |
 | P0-6 | concluído | branch `improvement/p0-6-content-disposition` | 02/12/2026 | Fallback ASCII + `filename*=UTF-8''`; nome hostil não quebra o header. |
 | P0-7 | concluído | branch `improvement/p0-7-recovery-retry` | 02/12/2026 | Recupera `RECEIVED` antiga; retry de `FAILED` via API e botão no detalhe. |
-| P0-8 | pendente | | | |
+| P0-8 | concluído | branch `improvement/p0-8-init-model-cache` | 02/12/2026 | Lock com double-check em `init_graph`; LRU de 64 modelos. |
 
 Acrescente uma linha por item executado (inclusive P1/P2/P3), com data e PR.
 
@@ -421,8 +421,11 @@ que ficou em `RECEIVED` porque o processo caiu logo após o commit do upload nun
 
 ## P0-8 — `init_graph` sem lock e cache de modelos sem limite
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P0** · Esforço: **P** · Depende de: nada
+- **Executado em 02/12/2026:** `init_graph` usa `threading.Lock` com double-check
+  (e `close_graph` zera o grafo); `_chat_models` virou `OrderedDict` com LRU de
+  64 entradas. Evicção recria a sessão do gateway na próxima chamada.
 
 **Problema.** Duas `BackgroundTasks` simultâneas no primeiro uso podem chamar
 `init_graph` ao mesmo tempo e criar pools/grafos duplicados. O cache
@@ -443,14 +446,14 @@ que ficou em `RECEIVED` porque o processo caiu logo após o commit do upload nun
 
 **Critérios de aceite.**
 
-- [ ] Chamadas concorrentes a `init_graph` retornam a mesma instância de grafo.
-- [ ] Após processar muitas notas, o número de modelos em memória é limitado.
-- [ ] Testes e smoke continuam passando.
+- [x] Chamadas concorrentes a `init_graph` retornam a mesma instância de grafo.
+- [x] Após processar muitas notas, o número de modelos em memória é limitado.
+- [x] Testes e smoke continuam passando.
 
 **Testes.**
 
-- [ ] Teste unitário com threads chamando `init_graph`.
-- [ ] Teste do cache (evicção) sem depender de rede.
+- [x] Teste unitário com threads chamando `init_graph`.
+- [x] Teste do cache (evicção) sem depender de rede.
 
 ---
 
