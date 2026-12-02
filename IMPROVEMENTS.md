@@ -53,7 +53,7 @@ teste), fora do escopo pedido.
 | P2-7 | concluído | commit 943f702 | 02/12/2026 | Polling da decisão e reidratação por `pause_id`. |
 | P2-8 | concluído | commit 943f702 | 02/12/2026 | `GET /api/admin/queue/count`. |
 | P2-9 | concluído | commit 943f702 | 02/12/2026 | Payload bruto e histórico por tentativa. |
-| P3-4 | descartado | commit PENDENTE_P34 | 02/12/2026 | Mantido `BackgroundTasks` + outbox; fila fica como caminho de produção. |
+| P3-4 | descartado | commit 1ab2734 | 02/12/2026 | Mantido `BackgroundTasks` + outbox; fila fica como caminho de produção. |
 
 Acrescente uma linha por item executado (inclusive P1/P2/P3), com data e PR.
 
