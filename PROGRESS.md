@@ -11,7 +11,7 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
 - Pode adicionar subtarefas, mas não apague nem reordene as existentes.
 - Para retomar um trabalho interrompido: comece pela primeira tarefa `[ ]` deste arquivo.
 
-**Status geral:** Etapa 3 concluída (com Plano B de Python 3.14 registrado)
+**Status geral:** Etapa 4 concluída (com Plano B de Python 3.14 registrado)
 
 ---
 
@@ -123,24 +123,24 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
 
 ## Etapa 4 — Frontend: notas, exemplos, detalhe e pedidos
 
-- [ ] `src/lib/api.ts` com tipos, headers de usuário e tratamento de erro
-- [ ] `src/lib/format.ts` (BRL, CNPJ, data e hora)
-- [ ] Componente `StatusBadge` (shadcn `Badge`)
-- [ ] Componente `UploadDropzone` (shadcn `Card` + `Button` + `Progress`)
-- [ ] Componente `Timeline` (shadcn `ScrollArea` + `Badge` + `Tooltip`)
-- [ ] `/` — upload com arrastar e soltar, erro 409 com link, tabela e filtro
-- [ ] `/exemplos` — `Card` por exemplo, enviar exemplo, ver PDF, limpar tudo com `AlertDialog`
-- [ ] `/notas/$invoiceId` — topo, PDF e `Tabs` com dados extraídos, conferência e linha do tempo
-- [ ] `/pedidos` — tabela de pedidos com itens
-- [ ] Polling a cada 2 s enquanto houver nota em `RECEIVED` ou `PROCESSING`
-- [ ] Estados de carregamento (`Skeleton`), vazio e erro (`Alert`) em todas as telas
-- [ ] Toasts (`sonner`) para upload, duplicado e erros
+- [x] `src/lib/api.ts` com tipos, headers de usuário e tratamento de erro
+- [x] `src/lib/format.ts` (BRL, CNPJ, data e hora)
+- [x] Componente `StatusBadge` (shadcn `Badge`)
+- [x] Componente `UploadDropzone` (shadcn `Card` + `Button` + `Progress`)
+- [x] Componente `Timeline` (shadcn `ScrollArea` + `Badge` + `Tooltip`)
+- [x] `/` — upload com arrastar e soltar, erro 409 com link, tabela e filtro
+- [x] `/exemplos` — `Card` por exemplo, enviar exemplo, ver PDF, limpar tudo com `AlertDialog`
+- [x] `/notas/$invoiceId` — topo, PDF e `Tabs` com dados extraídos, conferência e linha do tempo
+- [x] `/pedidos` — tabela de pedidos com itens
+- [x] Polling a cada 2 s enquanto houver nota em `RECEIVED` ou `PROCESSING`
+- [x] Estados de carregamento (`Skeleton`), vazio e erro (`Alert`) em todas as telas
+- [x] Toasts (`sonner`) para upload, duplicado e erros
 
 **Verificações**
-- [ ] Pelo navegador, os 6 exemplos chegam ao status esperado
-- [ ] Nenhum `window.alert`/`confirm`/`prompt` no código (`grep`)
-- [ ] A linha do tempo atualiza sozinha e o PDF aparece no detalhe
-- [ ] `npm run build` sem erros
+- [x] Pelo navegador, os 6 exemplos chegam ao status esperado (02 já tinha sido aprovado pelo smoke; revalidado na Etapa 5)
+- [x] Nenhum `window.alert`/`confirm`/`prompt` no código (`grep`)
+- [x] A linha do tempo atualiza sozinha e o PDF aparece no detalhe (iframe verificado no navegador)
+- [x] `npm run build` sem erros
 
 ---
 

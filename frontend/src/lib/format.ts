@@ -1,0 +1,40 @@
+export function formatBRL(cents: number | null | undefined): string {
+  if (cents === null || cents === undefined) return "—";
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  }).format(cents / 100);
+}
+
+export function formatCNPJ(digits: string | null | undefined): string {
+  if (!digits) return "—";
+  const d = digits.replace(/\D/g, "");
+  if (d.length !== 14) return digits;
+  return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}`;
+}
+
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  return new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "medium",
+  }).format(new Date(iso));
+}
+
+export function formatRelative(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (minutes < 1) return "agora";
+  if (minutes < 60) return `há ${minutes} min`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `há ${hours} h`;
+  return `há ${Math.round(hours / 24)} dia(s)`;
+}
+
+export function isWaiting(status: string): boolean {
+  return status.startsWith("WAITING_");
+}
+
+export function isRunning(status: string): boolean {
+  return status === "RECEIVED" || status === "PROCESSING";
+}

@@ -81,6 +81,19 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
 - `GET /api/graph` expõe o Mermaid gerado pelo próprio grafo compilado, sem
   duplicar o diagrama no código.
 
+## Frontend (Etapas 4–5)
+
+- Os dados são buscados **no navegador** com TanStack Query chamando o FastAPI
+  direto (`VITE_API_URL`); não usamos server functions do TanStack Start. As
+  rotas de dados usam `ssr: false` para evitar divergência entre servidor e
+  cliente.
+- O usuário/papel fica no `localStorage` (`app-user`) e é enviado em
+  `X-User-Name`/`X-User-Role`. Reforçando: não é autenticação.
+- O polling de 2 s só fica ativo enquanto alguma nota está em `RECEIVED` ou
+  `PROCESSING`.
+- O PDF é exibido em `<iframe>` apontando para a API; o upload usa o componente
+  próprio `UploadDropzone` (sem biblioteca de dropzone).
+
 ## A definir nas próximas etapas
 
 (As decisões de modelagem, API e frontend serão registradas aqui.)

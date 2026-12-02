@@ -1,5 +1,255 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { FileText, Gavel } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { StatusBadge } from "@/components/StatusBadge";
+import { Timeline } from "@/components/Timeline";
+import { api, invoiceFileUrl, type PurchaseOrderItem } from "@/lib/api";
+import { formatBRL, formatCNPJ, isRunning, isWaiting } from "@/lib/format";
+import { readUser } from "@/lib/user";
 
 export const Route = createFileRoute("/notas/$invoiceId")({
-  component: () => <div>Detalhe da nota (em construção).</div>,
+  ssr: false,
+  component: InvoiceDetailPage,
 });
+
+interface ExtractedItem {
+  description: string;
+  quantity: string | number;
+  unit_price_cents: number;
+  total_cents: number;
+}
+
+function InvoiceDetailPage() {
+  const { invoiceId } = Route.useParams();
+  const [user] = useState(() => readUser());
+  const query = useQuery({
+    queryKey: ["invoice", invoiceId],
+    queryFn: () => api.getInvoice(invoiceId),
+    refetchInterval: (q) => (isRunning(q.state.data?.status ?? "") ? 2000 : false),
+  });
+
+  if (query.isLoading) return <Skeleton className="h-96 w-full" />;
+  if (query.isError || !query.data) {
+    return (
+      <Alert variant="destructive">
+        <AlertTitle>Erro</AlertTitle>
+        <AlertDescription>{(query.error as Error)?.message ?? "Nota não encontrada."}</AlertDescription>
+      </Alert>
+    );
+  }
+
+  const invoice = query.data;
+  const extracted = (invoice.extracted_data ?? {}) as Record<string, unknown>;
+  const items = (extracted.items ?? []) as ExtractedItem[];
+  const poItems: PurchaseOrderItem[] = invoice.purchase_order?.items ?? [];
+  const total = Number(extracted.total_cents ?? 0);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-bold tracking-tight">
+              Nota {String(extracted.document_number ?? invoice.original_filename ?? invoice.id)}
+            </h1>
+            <StatusBadge status={invoice.status} />
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {extracted.supplier_name ? `${String(extracted.supplier_name)} · ` : ""}
+            CNPJ {formatCNPJ(String(extracted.supplier_cnpj ?? ""))}
+          </p>
+          <p className="text-sm">
+            Valor: <strong>{formatBRL(total)}</strong>
+            {invoice.purchase_order && (
+              <>
+                {" · Pedido "}
+                <Link
+                  to="/pedidos"
+                  className="underline underline-offset-2"
+                >
+                  {invoice.purchase_order.number}
+                </Link>
+              </>
+            )}
+          </p>
+        </div>
+        {isWaiting(invoice.status) &&
+          (user.role === "manager" ? (
+            <Button asChild>
+              <Link to="/admin/$invoiceId" params={{ invoiceId }}>
+                <Gavel className="size-4" /> Decidir
+              </Link>
+            </Button>
+          ) : (
+            <Alert className="max-w-sm">
+              <AlertTitle>Aguardando decisão do gestor</AlertTitle>
+              <AlertDescription>Esta nota está na fila do Admin.</AlertDescription>
+            </Alert>
+          ))}
+      </div>
+
+      {invoice.error_message && (
+        <Alert variant="destructive">
+          <AlertTitle>Falha no processamento</AlertTitle>
+          <AlertDescription>{invoice.error_message}</AlertDescription>
+        </Alert>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="overflow-hidden">
+          <CardHeader className="flex-row items-center gap-2 space-y-0">
+            <FileText className="size-5 text-muted-foreground" />
+            <CardTitle className="text-base">PDF original</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <iframe
+              title="PDF da nota"
+              src={invoiceFileUrl(invoice.id)}
+              className="h-[600px] w-full rounded border"
+            />
+          </CardContent>
+        </Card>
+
+        <Tabs defaultValue="dados">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="dados">Dados extraídos</TabsTrigger>
+            <TabsTrigger value="conferencia">Conferência</TabsTrigger>
+            <TabsTrigger value="linha">Linha do tempo</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="dados" className="space-y-3 pt-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Campos</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-1 text-sm">
+                <p>Número: {String(extracted.document_number ?? "—")}</p>
+                <p>Série: {String(extracted.series ?? "—")}</p>
+                <p>Emissão: {String(extracted.issue_date ?? "—")}</p>
+                <p>Vencimento: {String(extracted.due_date ?? "—")}</p>
+                <p>Fornecedor: {String(extracted.supplier_name ?? "—")}</p>
+                <p>Pedido: {String(extracted.purchase_order_number ?? "—")}</p>
+                <p>
+                  Tentativas de extração:{" "}
+                  <Badge variant="secondary">
+                    Extraído na {invoice.extraction_attempts}ª tentativa
+                  </Badge>
+                </p>
+              </CardContent>
+            </Card>
+            {invoice.validation_errors && invoice.validation_errors.length > 0 && (
+              <Alert variant="destructive">
+                <AlertTitle>Erros de validação</AlertTitle>
+                <AlertDescription>
+                  <ul className="list-disc pl-5">
+                    {invoice.validation_errors.map((error, i) => (
+                      <li key={i}>{error}</li>
+                    ))}
+                  </ul>
+                </AlertDescription>
+              </Alert>
+            )}
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Descrição</TableHead>
+                  <TableHead>Qtd</TableHead>
+                  <TableHead>Unitário</TableHead>
+                  <TableHead>Total</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {items.map((item, i) => (
+                  <TableRow key={i}>
+                    <TableCell>{item.description}</TableCell>
+                    <TableCell>{String(item.quantity)}</TableCell>
+                    <TableCell>{formatBRL(item.unit_price_cents)}</TableCell>
+                    <TableCell>{formatBRL(item.total_cents)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TabsContent>
+
+          <TabsContent value="conferencia" className="space-y-3 pt-4">
+            {invoice.divergences && invoice.divergences.length > 0 && (
+              <Alert>
+                <AlertTitle>Divergências encontradas</AlertTitle>
+                <AlertDescription>
+                  <ul className="list-disc pl-5">
+                    {invoice.divergences.map((d, i) => (
+                      <li key={i}>{JSON.stringify(d)}</li>
+                    ))}
+                  </ul>
+                </AlertDescription>
+              </Alert>
+            )}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Itens da nota</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow><TableHead>Descrição</TableHead><TableHead>Qtd</TableHead><TableHead>Unit.</TableHead></TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {items.map((item, i) => (
+                        <TableRow key={i}>
+                          <TableCell>{item.description}</TableCell>
+                          <TableCell>{String(item.quantity)}</TableCell>
+                          <TableCell>{formatBRL(item.unit_price_cents)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Itens do pedido</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow><TableHead>Descrição</TableHead><TableHead>Qtd</TableHead><TableHead>Unit.</TableHead></TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {poItems.map((item) => (
+                        <TableRow key={item.id}>
+                          <TableCell>{item.description}</TableCell>
+                          <TableCell>{item.quantity}</TableCell>
+                          <TableCell>{formatBRL(item.unit_price_cents)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="linha" className="pt-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Linha do tempo</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Timeline events={invoice.events} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </div>
+  );
+}
