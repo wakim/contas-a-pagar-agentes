@@ -37,6 +37,12 @@ backend passando e `npm run build` ok). P1, P2 e P3 continuam pendentes.
 
 Acrescente uma linha por item executado (inclusive P1/P2/P3), com data e PR.
 
+> As oito branches foram enviadas para o `origin`, mas os PRs não foram abertos
+> automaticamente porque o `gh` desta sessão não está autenticado. Elas são
+> empilhadas (cada uma parte da anterior): a P0-1 compara com `main` e as demais
+> comparam com a branch do item anterior, por exemplo
+> `compare/improvement/p0-1-decision-outbox...improvement/p0-2-upload-dup?expand=1`.
+
 ---
 
 ## 1. Contexto rápido do sistema
