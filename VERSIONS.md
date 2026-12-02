@@ -73,3 +73,6 @@ e as dependências diretas.
   `uuid-utils 0.20.0` (existe 1.3.0), que é limitado por
   `langsmith` (`uuid-utils<1.0`).
 - `npm outdated` não aponta pacotes desatualizados.
+- A validação da Etapa 6 (02/12/2026) usou o LLM real `deepseek-v4.1-flash` no
+  gateway OpenCode Go (`https://opencode.ai/inference/go/openai/v1/`); nenhuma
+  dependência foi adicionada ou atualizada por causa disso.

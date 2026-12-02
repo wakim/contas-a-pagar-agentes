@@ -11,7 +11,7 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
 - Pode adicionar subtarefas, mas não apague nem reordene as existentes.
 - Para retomar um trabalho interrompido: comece pela primeira tarefa `[ ]` deste arquivo.
 
-**Status geral:** Projeto entregue. Todas as etapas e verificações concluídas, exceto a rodada com LLM real (BLOQUEADA: `OPENCODE_API_KEY` vazia em `backend/.env`); o restante foi validado com o mock.
+**Status geral:** Projeto entregue. Todas as etapas e verificações concluídas, incluindo a rodada com LLM real (OpenCode Go, modelo `deepseek-v4.1-flash`) em 02/12/2026.
 
 ---
 
@@ -164,17 +164,17 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
 
 ## Etapa 6 — LLM real, fluxo visual e recuperação
 
-- [ ] Confirmar que `deepseek-v4.1-flash` aparece em `/v1/models` do OpenCode Zen (ou registrar a troca em `DECISIONS.md`)
-  > BLOQUEADO: `OPENCODE_API_KEY` está vazia em `backend/.env`; sem a chave não é possível listar `/v1/models` nem chamar o gateway.
-- [ ] Rodar os 6 exemplos com `LLM_PROVIDER=real` e ajustar prompts se preciso (registrar em `DECISIONS.md`)
-  > BLOQUEADO: mesmo motivo. O caminho real está implementado e o modo mock roda os 6 exemplos nos testes.
+- [x] Confirmar que `deepseek-v4.1-flash` aparece em `/v1/models` do OpenCode Zen (ou registrar a troca em `DECISIONS.md`)
+  > Confirmado em 02/12/2026 no endpoint do OpenCode Go (`/inference/go/openai/v1`): `deepseek-v4.1-flash` existe, com tool calling e structured output. Não houve troca de modelo.
+- [x] Rodar os 6 exemplos com `LLM_PROVIDER=real` e ajustar prompts se preciso (registrar em `DECISIONS.md`)
+  > Rodada concluída sem ajuste de prompts. O cliente ganhou os cabeçalhos `x-opencode-session` e `User-Agent` exigidos pelo plano Go (ver `DECISIONS.md`).
 - [x] Mensagens de erro em pt-BR para 401, 402 e 403 do gateway (teste em `tests/test_llm_client.py`)
 - [x] Aba "Fluxo" com o Mermaid de `/api/graph` e o caminho percorrido destacado
 - [x] Retomada no startup das notas presas em `PROCESSING` com `graph.invoke(None, config)`
 
 **Verificações**
-- [ ] Os 6 exemplos chegam ao resultado esperado com o LLM real
-  > BLOQUEADO: falta a chave. Verificado com o mock (`pytest`, 41 testes) e pelo navegador.
+- [x] Os 6 exemplos chegam ao resultado esperado com o LLM real
+  > 01 `SCHEDULED`; 02 `WAITING_APPROVAL` → aprovar `SCHEDULED` e rejeitar `REJECTED`; 03 `WAITING_EMAIL_REVIEW` → enviar (assunto editado) `SUPPLIER_CONTACTED`; 04 `WAITING_MANUAL_REVIEW` (3 tentativas) → corrigir total para R$ 1.600,00 → `SCHEDULED`; 05 `WAITING_MANUAL_REVIEW` → rejeitar `REJECTED`; 06 `REJECTED`. Nenhuma nota ficou em `PROCESSING`.
 - [x] Derrubar o backend no meio de um processamento e subir de novo faz a nota terminar (testado com `MOCK_DELAY_MS`; evento "Execução retomada após reinício" e status final `SCHEDULED`)
 - [x] A aba Fluxo mostra o caminho correto para os exemplos 01 e 03
 

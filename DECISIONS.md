@@ -106,10 +106,40 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
 
 ## LLM real, fluxo e recuperação (Etapa 6)
 
-- **LLM real bloqueado**: `backend/.env` existe, mas `OPENCODE_API_KEY` está
-  vazia. Não inventei chave nem li credenciais de outros lugares. Todo o caminho
-  real (`ChatOpenAI` + `with_structured_output(function_calling)` + tratamento de
-  401/402/403) está implementado; falta apenas a chave e a rodada dos 6 exemplos.
+- **Plano OpenCode Go.** A chave do usuário é do plano Go, então a base URL
+  configurada é `https://opencode.ai/inference/go/openai/v1/` (a especificação
+  citava `https://opencode.ai/zen/go/v1`; o endpoint atual do Go é
+  `/inference/go`). O restante do cliente continua igual: `ChatOpenAI` com
+  `with_structured_output(..., method="function_calling")`.
+- **Modelo confirmado.** `GET /v1/models` devolve `deepseek-v4.1-flash`
+  (DeepSeek V4.1 Flash 1017), com `tools.supported=true` e
+  `structured_output=true`. Não foi preciso trocar o modelo.
+- **Cabeçalhos exigidos pelo Go.** O gateway responde 400 ("Request is missing
+  x-opencode-session") sem um session ID estável. O cliente agora envia
+  `x-opencode-session` (um por nota/thread; `standalone` no CLI) e um
+  `User-Agent` próprio (`contas-a-pagar-agentes/1.0`), como pede a documentação
+  do Go. O cache de modelos do `client.py` é por sessão.
+- **Prompts não precisaram de ajuste.** Com os prompts da seção 8.3, os 6
+  exemplos chegaram aos status esperados. O 04 extraiu o total impresso errado
+  nas 3 tentativas (como desejado) e o loop mostrou o erro de validação nas 3.
+- **Validação com LLM real (02/12/2026):** 01 `SCHEDULED`; 02
+  `WAITING_APPROVAL` → aprovar `SCHEDULED` e (em rodada separada) rejeitar
+  `REJECTED`; 03 `WAITING_EMAIL_REVIEW` → enviar com assunto editado
+  `SUPPLIER_CONTACTED`; 04 `WAITING_MANUAL_REVIEW` → corrigir o total para
+  R$ 1.600,00 → `SCHEDULED`; 05 `WAITING_MANUAL_REVIEW` → rejeitar `REJECTED`;
+  06 `REJECTED`.
+- **Eventos `llm`** mostram a função e a duração em ms. A API do gateway não
+  devolve tokens de forma estável na saída estruturada, então os tokens
+  continuam fora do evento. Erros 401/402/403 viram mensagens em pt-BR
+  (`_friendly_error`) e chegam à linha do tempo pelo `runner._fail`.
+- **Ajuste de idempotência no `interrupt()`.** `_prepare_waiting` agora só grava
+  status e `pending_action` na primeira pausa. No replay (retomada), a API já
+  colocou a nota em `PROCESSING` e gravou a decisão; sem isso o status piscava de
+  volta para `WAITING_*` por alguns instantes durante a retomada.
+- **Codificação no roteiro de teste.** A validação manual roda em Python/httpx;
+  o PowerShell 5.1 decodificava o JSON como Latin-1 e corrompia acentos ao
+  reenviar `corrected_data` (a descrição "Cartão..." virava mojibake e a
+  conferência acusava item inexistente). Não era bug do app.
 - A aba Fluxo usa **Mermaid 12.4.1** no navegador. O diagrama vem de
   `GET /api/graph`; o frontend acrescenta `classDef`/`class` para pintar os nós já
   visitados (azul) e o mais recente (amarelo) a partir dos eventos.
@@ -136,5 +166,6 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
 - `VERSIONS.md` foi gerado com as versões instaladas. A única dependência
   transitiva "atrás" é `uuid-utils` 0.20.0, limitada pelo `langsmith`.
 - Os testes e o `npm run build` foram rodados no estado final. A rodada com LLM
-  real permanece bloqueada pela `OPENCODE_API_KEY` ausente; ao preenchê-la, basta
-  reiniciar o backend com `LLM_PROVIDER=real`.
+  real foi concluída em 02/12/2026 com a chave do OpenCode Go e o modelo
+  `deepseek-v4.1-flash`; o `backend/.env` fica fora do git e `LLM_PROVIDER=real`
+  é a configuração usada para a validação (os testes continuam com o mock).

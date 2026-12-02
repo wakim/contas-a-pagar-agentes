@@ -63,10 +63,12 @@ def _prepare_waiting(invoice_id: str, node: str, payload: dict) -> None:
         )
         first_pause = (pauses or 0) <= (decisions or 0)
 
-        invoice.status = status
-        invoice.pending_action = payload
-        session.commit()
+        # Na retomada (replay) a decisão já foi gravada e a API já mudou o status
+        # para PROCESSING: não voltamos a marcar WAITING_* nem a mexer no pending.
         if first_pause:
+            invoice.status = status
+            invoice.pending_action = payload
+            session.commit()
             events.log(
                 invoice_id,
                 node,

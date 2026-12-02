@@ -20,7 +20,7 @@ são código determinístico.
 | Frontend | React + TypeScript + TanStack Start + TanStack Query + Tailwind + shadcn/ui |
 | Backend | Python + FastAPI (endpoints síncronos) + Uvicorn |
 | Agentes | LangGraph com checkpointer PostgresSaver |
-| LLM | OpenCode Zen (compatível com OpenAI) via `langchain-openai` |
+| LLM | OpenCode (Zen ou Go, compatível com OpenAI) via `langchain-openai` |
 | Banco | PostgreSQL 19 em container (Podman Compose) |
 | PDFs | `pdfplumber` (leitura) e `reportlab` (exemplos) |
 | Testes | `pytest` no backend; `npm run build` no frontend |
@@ -163,7 +163,7 @@ propósito para o loop aparecer; a segunda tentativa vem correta.
 
 ---
 
-## Mock × LLM real (OpenCode Zen)
+## Mock × LLM real (OpenCode)
 
 O padrão é `LLM_PROVIDER=mock`: determinístico, sem rede e sem custo. É o modo dos
 testes e o único que funciona sem chave.
@@ -171,22 +171,24 @@ testes e o único que funciona sem chave.
 Para usar o LLM real:
 
 1. Crie uma chave em <https://opencode.ai/auth>.
-2. Edite `backend/.env`:
+2. Edite `backend/.env` (o arquivo é ignorado pelo git; nunca versione a chave):
 
 ```ini
 LLM_PROVIDER=real
 OPENCODE_API_KEY=sua-chave-aqui
 LLM_MODEL=deepseek-v4.1-flash
-OPENCODE_BASE_URL=https://opencode.ai/zen/v1
+# plano Go (chave atual do projeto):
+OPENCODE_BASE_URL=https://opencode.ai/inference/go/openai/v1/
+# plano Zen: https://opencode.ai/zen/v1
 ```
 
 3. Confirme que o modelo aparece na lista:
 
 ```bash
 # Git Bash / WSL
-curl https://opencode.ai/zen/v1/models -H "Authorization: Bearer $OPENCODE_API_KEY"
+curl "$OPENCODE_BASE_URL/models" -H "Authorization: Bearer $OPENCODE_API_KEY"
 # PowerShell
-curl.exe https://opencode.ai/zen/v1/models -H "Authorization: Bearer $env:OPENCODE_API_KEY"
+curl.exe "$env:OPENCODE_BASE_URL/models" -H "Authorization: Bearer $env:OPENCODE_API_KEY"
 ```
 
 4. Reinicie o backend e rode os exemplos. Ajuste prompts em
@@ -194,16 +196,20 @@ curl.exe https://opencode.ai/zen/v1/models -H "Authorization: Bearer $env:OPENCO
 
 Notas importantes:
 
-- Se a chave for do plano **OpenCode Go**, use
-  `OPENCODE_BASE_URL=https://opencode.ai/zen/go/v1`.
+- No plano **Go**, o gateway exige um session ID estável por conversa e um user
+  agent próprio; sem eles a resposta é 400 ("missing x-opencode-session"). O
+  cliente já envia `x-opencode-session` (um por nota) e
+  `User-Agent: contas-a-pagar-agentes/1.0`.
 - O projeto usa `ChatOpenAI` com `with_structured_output(..., method="function_calling")`.
   Não use os modelos GPT (Responses API) nem Claude (API da Anthropic) neste
   cliente.
 - Erros comuns: **401** = chave errada; **402/403** = sem crédito ou o plano não
   inclui o modelo. O backend grava essas causas em pt-BR na linha do tempo.
-- Nesta entrega a rodada com LLM real ficou **bloqueada** porque
-  `OPENCODE_API_KEY` estava vazia em `backend/.env`. O modo mock passou todos os
-  testes e a verificação pelo navegador.
+- **Validação com LLM real (02/12/2026):** os 6 exemplos chegaram aos resultados
+  esperados com `deepseek-v4.1-flash` no OpenCode Go, incluindo as decisões
+  humanas (aprovar, rejeitar, enviar e-mail com assunto editado e corrigir o
+  total na revisão manual). O loop do exemplo 04 rodou 3 tentativas antes da
+  revisão manual.
 
 ---
 
@@ -294,7 +300,8 @@ frontend/
 - Só CNPJ numérico é validado (o alfanumérico da Receita é melhoria futura).
 - O envio de e-mail é **simulado**; nenhum e-mail sai de verdade.
 - As tabelas são criadas com `create_all` (sem Alembic).
-- A rodada com LLM real não foi executada por falta de chave.
+- A rodada com LLM real foi validada com o plano OpenCode Go; com uma chave do
+  plano Zen, troque apenas `OPENCODE_BASE_URL`.
 
 ---
 

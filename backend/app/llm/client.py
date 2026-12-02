@@ -1,4 +1,4 @@
-"""Cliente LLM: mock determinístico ou OpenCode Zen (API compatível com OpenAI)."""
+"""Cliente LLM: mock determinístico ou gateway OpenCode (API compatível com OpenAI)."""
 
 import time
 from typing import Any, Callable
@@ -8,12 +8,15 @@ from app.config import settings
 from app.llm import mock, prompts
 from app.llm.schemas import Classification, InvoiceExtraction, SupplierEmail
 
-_chat_model = None
+_chat_models: dict[str, Any] = {}
+
+# O plano OpenCode Go exige um session ID estável por conversa e um user agent
+# próprio; sem eles o gateway responde 400. Uma nota (thread) = uma conversa.
+USER_AGENT = "contas-a-pagar-agentes/1.0"
 
 
-def _chat():
-    global _chat_model
-    if _chat_model is None:
+def _chat(session_id: str = "standalone"):
+    if session_id not in _chat_models:
         from langchain_openai import ChatOpenAI
 
         if not settings.opencode_api_key:
@@ -21,26 +24,30 @@ def _chat():
                 "OPENCODE_API_KEY não configurado. Defina a chave em backend/.env "
                 "ou use LLM_PROVIDER=mock."
             )
-        _chat_model = ChatOpenAI(
+        _chat_models[session_id] = ChatOpenAI(
             model=settings.llm_model,
             base_url=settings.opencode_base_url,
             api_key=settings.opencode_api_key,
             temperature=0,
             timeout=60,
             max_retries=2,
+            default_headers={
+                "x-opencode-session": session_id,
+                "User-Agent": USER_AGENT,
+            },
         )
-    return _chat_model
+    return _chat_models[session_id]
 
 
 def _friendly_error(exc: Exception) -> RuntimeError:
     text = str(exc)
     if "401" in text:
         return RuntimeError(
-            "OpenCode Zen recusou a chave de API (401). Confira OPENCODE_API_KEY em backend/.env."
+            "O gateway OpenCode recusou a chave de API (401). Confira OPENCODE_API_KEY em backend/.env."
         )
     if "402" in text or "403" in text:
         return RuntimeError(
-            "OpenCode Zen negou o acesso (402/403): sem crédito ou o plano não inclui "
+            "O gateway OpenCode negou o acesso (402/403): sem crédito ou o plano não inclui "
             "o modelo configurado."
         )
     return RuntimeError(f"Falha ao chamar o LLM: {text[:500]}")
@@ -58,7 +65,9 @@ def _invoke(
         if settings.llm_provider == "mock":
             result = mock_call()
         else:
-            model = _chat().with_structured_output(schema, method="function_calling")
+            model = _chat(invoice_id or "standalone").with_structured_output(
+                schema, method="function_calling"
+            )
             result = model.invoke(prompt)
     except RuntimeError:
         raise
