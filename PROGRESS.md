@@ -11,7 +11,7 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
 - Pode adicionar subtarefas, mas não apague nem reordene as existentes.
 - Para retomar um trabalho interrompido: comece pela primeira tarefa `[ ]` deste arquivo.
 
-**Status geral:** Etapa 5 concluída (com Plano B de Python 3.14 registrado)
+**Status geral:** Etapa 6 concluída, exceto a rodada com LLM real (BLOQUEADA: `OPENCODE_API_KEY` vazia em `backend/.env`)
 
 ---
 
@@ -165,15 +165,18 @@ Checklist de construção, na ordem. A especificação completa está no `AGENTS
 ## Etapa 6 — LLM real, fluxo visual e recuperação
 
 - [ ] Confirmar que `deepseek-v4.1-flash` aparece em `/v1/models` do OpenCode Zen (ou registrar a troca em `DECISIONS.md`)
+  > BLOQUEADO: `OPENCODE_API_KEY` está vazia em `backend/.env`; sem a chave não é possível listar `/v1/models` nem chamar o gateway.
 - [ ] Rodar os 6 exemplos com `LLM_PROVIDER=real` e ajustar prompts se preciso (registrar em `DECISIONS.md`)
-- [ ] Mensagens de erro em pt-BR para 401, 402 e 403 do gateway
-- [ ] Aba "Fluxo" com o Mermaid de `/api/graph` e o caminho percorrido destacado
-- [ ] Retomada no startup das notas presas em `PROCESSING` com `graph.invoke(None, config)`
+  > BLOQUEADO: mesmo motivo. O caminho real está implementado e o modo mock roda os 6 exemplos nos testes.
+- [x] Mensagens de erro em pt-BR para 401, 402 e 403 do gateway (teste em `tests/test_llm_client.py`)
+- [x] Aba "Fluxo" com o Mermaid de `/api/graph` e o caminho percorrido destacado
+- [x] Retomada no startup das notas presas em `PROCESSING` com `graph.invoke(None, config)`
 
 **Verificações**
 - [ ] Os 6 exemplos chegam ao resultado esperado com o LLM real
-- [ ] Derrubar o backend no meio de um processamento e subir de novo faz a nota terminar
-- [ ] A aba Fluxo mostra o caminho correto para os exemplos 01 e 03
+  > BLOQUEADO: falta a chave. Verificado com o mock (`pytest`, 41 testes) e pelo navegador.
+- [x] Derrubar o backend no meio de um processamento e subir de novo faz a nota terminar (testado com `MOCK_DELAY_MS`; evento "Execução retomada após reinício" e status final `SCHEDULED`)
+- [x] A aba Fluxo mostra o caminho correto para os exemplos 01 e 03
 
 ---
 

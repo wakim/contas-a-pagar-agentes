@@ -102,6 +102,23 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
 - O evento "Execução pausada" não é duplicado na retomada: o nó humano compara
   a quantidade de pausas e de decisões humanas daquele nó antes de gravar.
 
+## LLM real, fluxo e recuperação (Etapa 6)
+
+- **LLM real bloqueado**: `backend/.env` existe, mas `OPENCODE_API_KEY` está
+  vazia. Não inventei chave nem li credenciais de outros lugares. Todo o caminho
+  real (`ChatOpenAI` + `with_structured_output(function_calling)` + tratamento de
+  401/402/403) está implementado; falta apenas a chave e a rodada dos 6 exemplos.
+- A aba Fluxo usa **Mermaid 12.4.1** no navegador. O diagrama vem de
+  `GET /api/graph`; o frontend acrescenta `classDef`/`class` para pintar os nós já
+  visitados (azul) e o mais recente (amarelo) a partir dos eventos.
+- Recuperação: no startup, notas em `PROCESSING` com `updated_at` há mais de
+  2 minutos são retomadas com `graph.invoke(None, config)` e recebem o evento
+  "Execução retomada após reinício.".
+- Para testar a recuperação sem LLM real, adicionei `MOCK_DELAY_MS` (padrão 0):
+  um atraso artificial no mock. O teste foi feito derrubando o uvicorn durante a
+  extração, envelhecendo `updated_at` em 3 minutos e subindo de novo; a nota
+  terminou em `SCHEDULED` a partir do checkpoint.
+
 ## A definir nas próximas etapas
 
 (As decisões de modelagem, API e frontend serão registradas aqui.)

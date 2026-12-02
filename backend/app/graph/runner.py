@@ -1,16 +1,21 @@
 """Compilação com PostgresSaver e funções de start/resume."""
 
+import threading
 import traceback
 import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from langgraph.types import Command
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
+from sqlalchemy import select
 
 from app import events
 from app.config import settings
+from app.db import SessionLocal
 from app.graph import builder
+from app.models import Invoice
 
 graph = None
 pool: ConnectionPool | None = None
@@ -95,6 +100,31 @@ def continue_run(invoice_id: str) -> None:
         graph.invoke(None, config_for(invoice_id))
     except Exception as exc:
         _fail(invoice_id, exc, "runner.continue_run")
+
+
+def recover_stuck_invoices(in_background: bool = True) -> int:
+    """Notas presas em PROCESSING há mais de 2 min são retomadas do checkpoint."""
+    cutoff = datetime.now(timezone.utc) - timedelta(minutes=2)
+    with SessionLocal() as session:
+        ids = [
+            str(i.id)
+            for i in session.scalars(
+                select(Invoice).where(
+                    Invoice.status == "PROCESSING",
+                    Invoice.updated_at < cutoff,
+                )
+            )
+        ]
+    if not ids:
+        return 0
+    if in_background:
+        threading.Thread(
+            target=lambda: [continue_run(i) for i in ids], daemon=True
+        ).start()
+    else:
+        for invoice_id in ids:
+            continue_run(invoice_id)
+    return len(ids)
 
 
 def reset_checkpoints() -> None:

@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     opencode_base_url: str = "https://opencode.ai/zen/v1"
     opencode_api_key: str = ""
     mock_first_attempt_error: bool = True
+    # Só para testes de recuperação: atrasa o mock para permitir derrubar o backend.
+    mock_delay_ms: int = 0
     approval_threshold_cents: int = 500000
     max_extraction_attempts: int = 3
 

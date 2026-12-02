@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Timeline } from "@/components/Timeline";
+import { FlowDiagram } from "@/components/FlowDiagram";
 import { api, invoiceFileUrl, type PurchaseOrderItem } from "@/lib/api";
 import { formatBRL, formatCNPJ, isRunning, isWaiting } from "@/lib/format";
 import { readUser } from "@/lib/user";
@@ -35,6 +36,7 @@ function InvoiceDetailPage() {
     queryFn: () => api.getInvoice(invoiceId),
     refetchInterval: (q) => (isRunning(q.state.data?.status ?? "") ? 2000 : false),
   });
+  const graphQuery = useQuery({ queryKey: ["graph"], queryFn: () => api.graph() });
 
   if (query.isLoading) return <Skeleton className="h-96 w-full" />;
   if (query.isError || !query.data) {
@@ -119,10 +121,11 @@ function InvoiceDetailPage() {
         </Card>
 
         <Tabs defaultValue="dados">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="dados">Dados extraídos</TabsTrigger>
             <TabsTrigger value="conferencia">Conferência</TabsTrigger>
             <TabsTrigger value="linha">Linha do tempo</TabsTrigger>
+            <TabsTrigger value="fluxo">Fluxo</TabsTrigger>
           </TabsList>
 
           <TabsContent value="dados" className="space-y-3 pt-4">
@@ -274,6 +277,29 @@ function InvoiceDetailPage() {
               </CardHeader>
               <CardContent>
                 <Timeline events={invoice.events} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="fluxo" className="pt-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Fluxo do grafo</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  Nós em azul já foram visitados; o nó em amarelo é o mais recente.
+                  As arestas condicionais ficam em <code>routes.py</code>.
+                </p>
+                {graphQuery.isLoading && <Skeleton className="h-64 w-full" />}
+                {graphQuery.isError && (
+                  <Alert variant="destructive">
+                    <AlertDescription>{(graphQuery.error as Error).message}</AlertDescription>
+                  </Alert>
+                )}
+                {graphQuery.data && (
+                  <FlowDiagram code={graphQuery.data.mermaid} events={invoice.events} />
+                )}
               </CardContent>
             </Card>
           </TabsContent>

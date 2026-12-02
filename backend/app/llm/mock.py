@@ -1,6 +1,7 @@
 """LLM falso e determinístico, baseado nos rótulos fixos dos PDFs de exemplo."""
 
 import re
+import time
 from datetime import date
 from decimal import Decimal
 
@@ -56,6 +57,8 @@ def classify(text: str) -> Classification:
 
 
 def extract(text: str, previous_errors: list[str] | None = None) -> InvoiceExtraction:
+    if settings.mock_delay_ms > 0:
+        time.sleep(settings.mock_delay_ms / 1000)
     issue_raw = _field(text, r"Data de emissão:\s*([0-9/]+)")
     due_raw = _field(text, r"Vencimento:\s*([0-9/]+)")
     number = _field(text, r"Número:\s*(\S+)")

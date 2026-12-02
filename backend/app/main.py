@@ -17,6 +17,8 @@ async def lifespan(app: FastAPI):
     from app.graph import runner
 
     runner.init_graph()
+    # Recuperação: retoma do checkpoint notas presas em PROCESSING após uma queda.
+    runner.recover_stuck_invoices()
     yield
     runner.close_graph()
 
