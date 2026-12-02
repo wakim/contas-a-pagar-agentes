@@ -39,7 +39,7 @@ explícita). P1 restante, P2 e os demais P3 seguem pendentes.
 | P3-3 | concluído | commit 11f58fd | 02/12/2026 | Alembic com migração inicial completa e `upgrade head` no startup. |
 | P1-1 | concluído | commit 7e42691 | 02/12/2026 | StrEnums, CHECK constraints e máquina de estados única. |
 | P1-2 | concluído | commit 19f04f3 | 02/12/2026 | Índices, `limit/offset` e `InvoiceListItem` enxuto. |
-| P1-4 | concluído | commit PENDENTE_P14 | 02/12/2026 | `pause_id` explícito e upserts idempotentes (`invoice_id`). |
+| P1-4 | concluído | commit 2920ba6 | 02/12/2026 | `pause_id` explícito e upserts idempotentes (`invoice_id`). |
 
 Acrescente uma linha por item executado (inclusive P1/P2/P3), com data e PR.
 
