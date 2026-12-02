@@ -43,7 +43,7 @@ negócio). P1-3 (observabilidade) e P2/P3 restantes seguem pendentes.
 | P1-4 | concluído | commit 2920ba6 | 02/12/2026 | `pause_id` explícito e upserts idempotentes (`invoice_id`). |
 | P1-5 | concluído | commit 49b1580 | 02/12/2026 | Dev fail-closed, rate limit, erros sanitizados e expurgo LGPD. |
 | P1-6 | concluído | commit a92141d | 02/12/2026 | Limites de PDF, erros de LLM classificados e fallback manual. |
-| P1-7 | concluído | commit PENDENTE_P17 | 02/12/2026 | Decimal, tolerâncias configuráveis e regras de duplicidade/vencimento. |
+| P1-7 | concluído | commit e41141f | 02/12/2026 | Decimal, tolerâncias configuráveis e regras de duplicidade/vencimento. |
 
 Acrescente uma linha por item executado (inclusive P1/P2/P3), com data e PR.
 
