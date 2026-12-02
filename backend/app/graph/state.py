@@ -21,3 +21,4 @@ class InvoiceState(TypedDict, total=False):
     classification_reason: str
     match_reason: str
     reject_reason: str
+    review_reason: str

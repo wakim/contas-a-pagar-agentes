@@ -9,7 +9,6 @@ from app import events
 from app.config import settings
 from app.llm import mock, prompts
 from app.llm.schemas import Classification, InvoiceExtraction, SupplierEmail
-
 # Um modelo por nota daria crescimento sem limite. O LRU limita a memória; se uma
 # sessão for evictada, o gateway simplesmente recria a sessão na próxima chamada
 # (o session id continua sendo enviado em cada request).
@@ -20,6 +19,22 @@ _models_lock = threading.Lock()
 # O plano OpenCode Go exige um session ID estável por conversa e um user agent
 # próprio; sem eles o gateway responde 400. Uma nota (thread) = uma conversa.
 USER_AGENT = "contas-a-pagar-agentes/1.0"
+
+
+class LLMError(RuntimeError):
+    """Erro de LLM classificado para o grafo decidir o caminho."""
+
+
+class LLMConfigError(LLMError):
+    """Chave/configuração/plano: exige correção humana, não adianta repetir."""
+
+
+class LLMTransientError(LLMError):
+    """429/5xx/rede: pode tentar de novo; se persistir, vira revisão manual."""
+
+
+class LLMSchemaError(LLMError):
+    """Resposta fora do schema/parse: fallback para revisão manual."""
 
 
 def _cache_get(session_id: str) -> Any | None:
@@ -66,18 +81,54 @@ def _chat(session_id: str = "standalone"):
     return model
 
 
-def _friendly_error(exc: Exception) -> RuntimeError:
+def _friendly_error(exc: Exception) -> LLMError:
+    """Classifica o erro em configuração, transitório ou schema (mensagens pt-BR)."""
+    if isinstance(exc, LLMError):
+        return exc
     text = str(exc)
-    if "401" in text:
-        return RuntimeError(
-            "O gateway OpenCode recusou a chave de API (401). Confira OPENCODE_API_KEY em backend/.env."
+    lowered = text.lower()
+    name = type(exc).__name__
+
+    if any(code in text for code in ("401", "402", "403")):
+        if "401" in text:
+            return LLMConfigError(
+                "O gateway OpenCode recusou a chave de API (401). Confira "
+                "OPENCODE_API_KEY em backend/.env."
+            )
+        return LLMConfigError(
+            "O gateway OpenCode negou o acesso (402/403): sem crédito ou o plano "
+            "não inclui o modelo configurado."
         )
-    if "402" in text or "403" in text:
-        return RuntimeError(
-            "O gateway OpenCode negou o acesso (402/403): sem crédito ou o plano não inclui "
-            "o modelo configurado."
+    if (
+        name in {"ValidationError", "OutputParserException", "JsonDecodeError"}
+        or "failed to parse" in lowered
+        or "validation error" in lowered
+        or "structured output" in lowered
+    ):
+        return LLMSchemaError(
+            "O LLM devolveu uma resposta fora do formato esperado; a nota foi "
+            "encaminhada para revisão manual."
         )
-    return RuntimeError(f"Falha ao chamar o LLM: {text[:500]}")
+    if any(
+        token in lowered
+        for token in (
+            "429",
+            "500",
+            "502",
+            "503",
+            "504",
+            "rate limit",
+            "timeout",
+            "timed out",
+            "temporar",
+            "connection",
+        )
+    ):
+        return LLMTransientError(
+            "O provedor de LLM está temporariamente indisponível (429/5xx/rede). "
+            "Tente novamente em instantes."
+        )
+    return LLMTransientError(f"Falha ao chamar o LLM: {text[:300]}")
 
 
 def _invoke(
@@ -88,18 +139,41 @@ def _invoke(
     invoice_id: str | None,
 ) -> Any:
     start = time.perf_counter()
-    try:
-        if settings.llm_provider == "mock":
-            result = mock_call()
-        else:
-            model = _chat(invoice_id or "standalone").with_structured_output(
-                schema, method="function_calling"
-            )
-            result = model.invoke(prompt)
-    except RuntimeError:
-        raise
-    except Exception as exc:
-        raise _friendly_error(exc) from exc
+    attempts = max(1, int(settings.llm_transient_retries) + 1)
+    result: Any = None
+    last_error: LLMError | None = None
+    for attempt in range(1, attempts + 1):
+        try:
+            if settings.llm_provider == "mock":
+                result = mock_call()
+            else:
+                model = _chat(invoice_id or "standalone").with_structured_output(
+                    schema, method="function_calling"
+                )
+                result = model.invoke(prompt)
+            break
+        except Exception as exc:
+            friendly = _friendly_error(exc)
+            last_error = friendly
+            if isinstance(friendly, LLMConfigError):
+                raise friendly from exc
+            if isinstance(friendly, LLMTransientError) and attempt < attempts:
+                # Backoff explícito entre tentativas transitórias.
+                time.sleep(max(0, settings.llm_retry_backoff_ms) / 1000)
+                continue
+            if invoice_id:
+                events.log(
+                    invoice_id,
+                    "llm",
+                    "error",
+                    f"Chamada ao LLM ({function_name}) falhou: {friendly}",
+                    {
+                        "function": function_name,
+                        "attempt": attempt,
+                        "error_type": type(friendly).__name__,
+                    },
+                )
+            raise friendly from exc
 
     duration_ms = int((time.perf_counter() - start) * 1000)
     if invoice_id:
@@ -108,7 +182,12 @@ def _invoke(
             "llm",
             "llm",
             f"Chamada ao LLM ({function_name}) concluída em {duration_ms} ms.",
-            {"function": function_name, "duration_ms": duration_ms},
+            {
+                "function": function_name,
+                "duration_ms": duration_ms,
+                "attempts": attempt,
+                "error_type": type(last_error).__name__ if last_error else None,
+            },
         )
     return result
 

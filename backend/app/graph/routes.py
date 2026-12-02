@@ -6,6 +6,8 @@ from app.config import settings
 
 
 def after_classify(state: dict) -> str:
+    if state.get("review_reason"):
+        return "manual_review"
     if state.get("doc_type") == "nota_fiscal":
         return "extract_invoice"
     return "reject_document"

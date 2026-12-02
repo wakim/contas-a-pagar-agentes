@@ -15,7 +15,7 @@ from app.config import settings
 from app.db import SessionLocal
 from app.domain import matching, validation
 from app.domain.status import transition
-from app.llm import client
+from app.llm import client, mock
 from app.llm.schemas import InvoiceExtraction
 from app.models import (
     Invoice,
@@ -76,27 +76,61 @@ def _prepare_waiting(invoice_id: str, node: str, payload: dict) -> dict:
 
 
 def load_pdf_text(state: dict) -> dict:
-    """Lê o PDF. Sem IA: pdfplumber já devolve o texto."""
+    """Lê o PDF. Sem IA: pdfplumber já devolve o texto.
+
+    Limites de páginas/caracteres e PDF corrompido viram revisão manual com um
+    motivo legível; o grafo não fica preso nem cai em FAILED por causa do arquivo.
+    """
     invoice_id = state["invoice_id"]
     with SessionLocal() as session:
         invoice = _invoice(session, invoice_id)
         path = settings.storage_path / (invoice.stored_path if invoice else "")
         events.set_status(invoice_id, "PROCESSING", session=session)
 
-    if not path.is_file():
-        reason = "PDF sem texto (escaneado não é suportado)"
+    def review(reason: str) -> dict:
+        events.log(invoice_id, "load_pdf_text", "error", reason)
+        return {
+            "pdf_text": "",
+            "review_reason": reason,
+            "classification_reason": reason,
+        }
+
+    def not_a_text_pdf(reason: str) -> dict:
         events.log(invoice_id, "load_pdf_text", "error", reason)
         return {"pdf_text": "", "doc_type": "outro", "classification_reason": reason}
 
+    if not path.is_file():
+        return not_a_text_pdf("PDF sem texto (escaneado não é suportado)")
+
     text_parts: list[str] = []
-    with pdfplumber.open(str(path)) as pdf:
-        for page in pdf.pages:
-            text_parts.append(page.extract_text() or "")
+    total_chars = 0
+    try:
+        with pdfplumber.open(str(path)) as pdf:
+            pages = pdf.pages
+            if len(pages) > settings.max_pdf_pages:
+                return review(
+                    f"PDF com {len(pages)} páginas; o limite é "
+                    f"{settings.max_pdf_pages}. Encaminhado para revisão manual."
+                )
+            for page in pages:
+                part = page.extract_text() or ""
+                total_chars += len(part)
+                if total_chars > settings.max_pdf_chars:
+                    return review(
+                        "O texto do PDF excede o limite de "
+                        f"{settings.max_pdf_chars} caracteres. Encaminhado para "
+                        "revisão manual."
+                    )
+                text_parts.append(part)
+    except Exception as exc:
+        return review(
+            "Não foi possível ler o PDF (arquivo corrompido ou protegido). "
+            f"Detalhe: {type(exc).__name__}."
+        )
+
     text = "\n".join(text_parts).strip()
     if not text:
-        reason = "PDF sem texto (escaneado não é suportado)"
-        events.log(invoice_id, "load_pdf_text", "error", reason)
-        return {"pdf_text": "", "doc_type": "outro", "classification_reason": reason}
+        return not_a_text_pdf("PDF sem texto (escaneado não é suportado)")
 
     events.log(
         invoice_id,
@@ -258,6 +292,17 @@ def reject_document(state: dict) -> dict:
 
 def classify_document(state: dict) -> dict:
     """Classifica o documento — usa IA (ou o mock)."""
+    if state.get("review_reason"):
+        events.log(
+            state["invoice_id"],
+            "classify_document",
+            "info",
+            "Classificação pulada: o PDF precisa de revisão manual.",
+        )
+        return {
+            "doc_type": "nota_fiscal",
+            "classification_reason": state["review_reason"],
+        }
     if state.get("doc_type") == "outro":
         events.log(
             state["invoice_id"],
@@ -266,7 +311,18 @@ def classify_document(state: dict) -> dict:
             "Classificação automática pulada: PDF sem texto.",
         )
         return {"doc_type": "outro"}
-    result = client.classify(state["pdf_text"], state["invoice_id"])
+    try:
+        result = client.classify(state["pdf_text"], state["invoice_id"])
+    except client.LLMConfigError:
+        raise  # configuração errada: FAILED com mensagem clara, não mascarar
+    except client.LLMError as exc:
+        reason = f"Classificação automática indisponível: {exc}"
+        events.log(state["invoice_id"], "classify_document", "warning", reason)
+        return {
+            "doc_type": "nota_fiscal",
+            "review_reason": reason,
+            "classification_reason": reason,
+        }
     with SessionLocal() as session:
         invoice = _invoice(session, state["invoice_id"])
         if invoice:
@@ -286,7 +342,31 @@ def extract_invoice(state: dict) -> dict:
     invoice_id = state["invoice_id"]
     attempts = int(state.get("extraction_attempts") or 0) + 1
     errors = state.get("validation_errors") or []
-    result = client.extract(state["pdf_text"], errors, invoice_id)
+    try:
+        result = client.extract(state["pdf_text"], errors, invoice_id)
+    except client.LLMConfigError:
+        raise
+    except client.LLMError as exc:
+        # Transitório ou schema: devolve o erro como feedback do loop; após o
+        # limite de tentativas, after_validate manda para revisão manual.
+        message = str(exc)
+        with SessionLocal() as session:
+            invoice = _invoice(session, invoice_id)
+            if invoice:
+                invoice.validation_errors = [message]
+                invoice.extraction_attempts = attempts
+                session.commit()
+        events.log(
+            invoice_id,
+            "extract_invoice",
+            "warning",
+            f"Extração falhou (tentativa {attempts}): {message}",
+            {"attempt": attempts, "error_type": type(exc).__name__},
+        )
+        return {
+            "extraction_attempts": attempts,
+            "validation_errors": [message],
+        }
     dumped = result.model_dump(mode="json")
     with SessionLocal() as session:
         invoice = _invoice(session, invoice_id)
@@ -315,9 +395,23 @@ def draft_supplier_email(state: dict) -> dict:
         number = (state.get("extracted") or {}).get("document_number", "")
         po = (state.get("extracted") or {}).get("purchase_order_number") or "não informado"
 
-    result = client.draft_email(
-        supplier_name, number, po, state.get("divergences") or [], invoice_id
-    )
+    try:
+        result = client.draft_email(
+            supplier_name, number, po, state.get("divergences") or [], invoice_id
+        )
+    except client.LLMConfigError:
+        raise
+    except client.LLMError as exc:
+        # Sem LLM, o gestor ainda precisa revisar algo: usa o template determinístico.
+        events.log(
+            invoice_id,
+            "draft_supplier_email",
+            "warning",
+            f"LLM indisponível para redigir o e-mail ({exc}); usando modelo padrão.",
+        )
+        result = mock.draft_email(
+            supplier_name, number, po, state.get("divergences") or []
+        )
     draft = {"to": to_email, "subject": result.subject, "body": result.body}
     with SessionLocal() as session:
         existing = session.scalar(
@@ -447,7 +541,7 @@ def manual_review(state: dict) -> dict:
         "message": "Dados precisam de correção manual.",
         "extracted": state.get("extracted"),
         "errors": state.get("validation_errors") or [],
-        "reason": state.get("match_reason") or "",
+        "reason": state.get("match_reason") or state.get("review_reason") or "",
     }
     effective = _prepare_waiting(invoice_id, "manual_review", payload)
     decision = interrupt(effective)  # ← corrected_data ou reject

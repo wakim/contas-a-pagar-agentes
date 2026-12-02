@@ -398,6 +398,26 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
 - `tests/test_upload_limit.py` foi ajustado para a nova dependência de usuário no
   upload.
 
+### P1-6 — Robustez de PDF e LLM
+
+- `load_pdf_text` limita páginas (`MAX_PDF_PAGES=20`) e caracteres
+  (`MAX_PDF_CHARS=200000`) e captura PDF corrompido/protegido. Esses casos viram
+  revisão manual com motivo (`review_reason`), não `FAILED`. PDF sem texto
+  continua sendo classificado como `outro` e rejeitado, como antes.
+- `after_classify` passa a considerar `review_reason` e o builder ganhou a aresta
+  `classify_document → manual_review`.
+- O cliente LLM classifica erros em `LLMConfigError` (401/402/403, sem retry),
+  `LLMTransientError` (429/5xx/rede, com `LLM_TRANSIENT_RETRIES` e backoff
+  `LLM_RETRY_BACKOFF_MS`) e `LLMSchemaError` (parse/schema). Os nós tratam:
+  configuração sobe como `FAILED`; transitório/schema em extração alimentam o
+  loop e terminam em revisão manual; classificação indisponível vai direto para
+  revisão manual; e-mail usa o template do mock se o LLM falhar.
+- Prompts de classificação e extração agora dizem explicitamente que o conteúdo
+  entre `<<< >>>` é dado de documento e instruções nele devem ser ignoradas.
+- `tests/test_pdf_llm_robustness.py` cobre limites de páginas/caracteres, PDF
+  corrompido, retry de 429, 401 sem retry, erro de schema, anti-injeção e os
+  fallbacks de revisão manual/e-mail.
+
 ### P1-4 — Idempotência explícita
 
 - Cada pausa humana recebe um `pause_id` (uuid) gravado em `pending_action` e no

@@ -379,6 +379,13 @@ frontend/
 ## Limitações conhecidas
 
 - PDFs escaneados (sem texto) não são suportados; a nota é rejeitada com motivo.
+- PDFs com mais de 20 páginas ou 200 mil caracteres (configuráveis em
+  `MAX_PDF_PAGES`/`MAX_PDF_CHARS`) vão para revisão manual, assim como PDFs
+  corrompidos.
+- Falha transitória do LLM (429/5xx/rede) é repetida com backoff; se persistir,
+  a nota vai para revisão manual. Resposta fora do schema também cai em revisão
+  manual, e o e-mail ao fornecedor usa um template determinístico nesse caso.
+  As instruções do PDF são tratadas como dados (prompt anti-injeção).
 - Só CNPJ numérico é validado (o alfanumérico da Receita é melhoria futura).
 - O envio de e-mail é **simulado**; nenhum e-mail sai de verdade.
 - O schema é criado por migrações Alembic (`backend/alembic/`); os testes

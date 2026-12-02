@@ -5,10 +5,10 @@ das Etapas 0–7. Ele é autocontido: uma sessão nova consegue executar qualque
 sem depender do histórico do chat.
 
 **Status geral:** **P0 concluído em 02/12/2026** (P0-1 a P0-8; 78 testes de
-backend passando e `npm run build` ok). **P3-3 e P1-1/P1-2/P1-4/P1-5 concluídos em
-02/12/2026** (Alembic; enums/máquina de estados; índices/paginação; idempotência
-explícita; segurança/privacidade). P1 restante, P2 e os demais P3 seguem
-pendentes.
+backend passando e `npm run build` ok). **P3-3 e P1-1/P1-2/P1-4/P1-5/P1-6
+concluídos em 02/12/2026** (Alembic; enums/máquina de estados; índices/paginação;
+idempotência explícita; segurança/privacidade; robustez de PDF/LLM). P1 restante,
+P2 e os demais P3 seguem pendentes.
 
 **Como usar (agente):**
 
@@ -42,6 +42,7 @@ pendentes.
 | P1-2 | concluído | commit 19f04f3 | 02/12/2026 | Índices, `limit/offset` e `InvoiceListItem` enxuto. |
 | P1-4 | concluído | commit 2920ba6 | 02/12/2026 | `pause_id` explícito e upserts idempotentes (`invoice_id`). |
 | P1-5 | concluído | commit 49b1580 | 02/12/2026 | Dev fail-closed, rate limit, erros sanitizados e expurgo LGPD. |
+| P1-6 | concluído | commit PENDENTE_P16 | 02/12/2026 | Limites de PDF, erros de LLM classificados e fallback manual. |
 
 Acrescente uma linha por item executado (inclusive P1/P2/P3), com data e PR.
 
@@ -714,8 +715,11 @@ privacidade.
 
 ## P1-6 — Robustez de PDF e LLM
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P1** · Esforço: **M/G** · Depende de: nada
+- **Executado em 02/12/2026:** limites de páginas/caracteres, PDF corrompido →
+  revisão manual, erros de LLM classificados (config/transitório/schema) com
+  retry/backoff e fallback, e instrução anti-injeção nos prompts.
 
 **Problema.** PDFs malformados podem travar o `pdfplumber`; erros 429/5xx não têm
 backoff explícito; falha de parse do LLM vira `FAILED` em vez de revisão manual;
@@ -745,17 +749,17 @@ o texto do PDF entra no prompt sem defesa explícita contra injeção.
 
 **Critérios de aceite.**
 
-- [ ] PDF com muitas páginas é rejeitado/revisado com mensagem clara.
-- [ ] Erro 429 simulado faz retry e, se persistir, leva a um estado tratável (não
+- [x] PDF com muitas páginas é rejeitado/revisado com mensagem clara.
+- [x] Erro 429 simulado faz retry e, se persistir, leva a um estado tratável (não
       `FAILED` silencioso).
-- [ ] Erro de schema do LLM leva a `WAITING_MANUAL_REVIEW`.
-- [ ] Prompt contém a instrução anti-injeção.
+- [x] Erro de schema do LLM leva a `WAITING_MANUAL_REVIEW`.
+- [x] Prompt contém a instrução anti-injeção.
 
 **Testes.**
 
-- [ ] Teste unitário de limite de páginas/caracteres.
-- [ ] Teste do classificador de erros (401/429/parse) com exceções fake.
-- [ ] Teste de fallback para revisão manual.
+- [x] Teste unitário de limite de páginas/caracteres.
+- [x] Teste do classificador de erros (401/429/parse) com exceções fake.
+- [x] Teste de fallback para revisão manual.
 
 ---
 

@@ -36,6 +36,11 @@ class Settings(BaseSettings):
     rate_limit_decisions_per_minute: int = 30
     # Retenção de PDFs, eventos, decisões e e-mails (script scripts/purge.py).
     retention_days: int = 180
+    # Robustez de PDF/LLM (P1-6).
+    max_pdf_pages: int = 20
+    max_pdf_chars: int = 200_000
+    llm_transient_retries: int = 1
+    llm_retry_backoff_ms: int = 250
 
     @property
     def storage_path(self) -> Path:

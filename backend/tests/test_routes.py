@@ -13,6 +13,11 @@ def test_after_classify():
     assert after_classify({"doc_type": "nota_fiscal"}) == "extract_invoice"
     assert after_classify({"doc_type": "outro"}) == "reject_document"
     assert after_classify({}) == "reject_document"
+    # Review reason (PDF grande/corrompido ou LLM indisponível) vence o doc_type.
+    assert (
+        after_classify({"doc_type": "nota_fiscal", "review_reason": "x"})
+        == "manual_review"
+    )
 
 
 def test_after_validate_all_branches():

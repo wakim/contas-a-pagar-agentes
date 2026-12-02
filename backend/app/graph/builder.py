@@ -45,7 +45,11 @@ def build_builder() -> StateGraph:
     builder.add_conditional_edges(
         "classify_document",
         routes.after_classify,
-        {"extract_invoice": "extract_invoice", "reject_document": "reject_document"},
+        {
+            "extract_invoice": "extract_invoice",
+            "reject_document": "reject_document",
+            "manual_review": "manual_review",
+        },
     )
     builder.add_conditional_edges(
         "validate_extraction",
