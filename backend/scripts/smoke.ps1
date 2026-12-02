@@ -1,4 +1,5 @@
 # Equivalente em PowerShell de scripts/smoke.sh (Windows sem Git Bash).
+# Requer PowerShell 7 (pwsh): usa -SkipHttpErrorCheck.
 $ErrorActionPreference = 'Stop'
 $api = if ($env:API) { $env:API } else { 'http://localhost:8000' }
 $sample = '02_nf_ok_acima_limite.pdf'

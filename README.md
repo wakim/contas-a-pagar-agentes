@@ -136,10 +136,13 @@ Roteiro de API (Etapa 3):
 
 ```bash
 cd backend
-powershell -ExecutionPolicy Bypass -File scripts/smoke.ps1
+pwsh -NoProfile -File scripts/smoke.ps1
 # ou, no Git Bash/WSL:
 bash scripts/smoke.sh
 ```
+
+> O `smoke.ps1` usa `-SkipHttpErrorCheck` e precisa do **PowerShell 7** (`pwsh`).
+> O Windows PowerShell 5.1 não tem esse parâmetro.
 
 O roteiro faz reset → envia o exemplo 02 → espera `WAITING_APPROVAL` → confirma
 403 como operadora → aprova como gestor → espera `SCHEDULED` → confirma 409 no
