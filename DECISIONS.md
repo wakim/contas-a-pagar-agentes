@@ -259,3 +259,20 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
 - `tests/test_config_api.py` cobre o endpoint e a mudança do valor via settings.
   Não houve verificação visual em navegador nesta sessão; a tela foi validada
   pelo build e pela leitura do endpoint.
+
+### P0-5 — Limite de tamanho do upload
+
+- `storage.read_upload` valida a extensão antes de ler, usa `UploadFile.size`
+  (preenchido pelo Starlette a partir do multipart) para recusar cedo e lê em
+  chunks de 1 MB, abortando assim que passa de 10 MB. O PDF nunca é carregado
+  inteiro quando é grande demais.
+- O endpoint `POST /api/invoices` também checa o `Content-Length` antes de tocar
+  no arquivo, com 1 MB de folga para o envelope multipart
+  (`MAX_MULTIPART_OVERHEAD`). A folga evita recusar um PDF de 10 MB legítimo por
+  causa de alguns bytes de formulário.
+- `validate_pdf` passou a ter mensagem própria para arquivo vazio ("O arquivo
+  está vazio."), antes da checagem de cabeçalho `%PDF`.
+- `tests/test_upload_limit.py` usa um `UploadFile` fake que conta bytes lidos:
+  garante `bytes_read == 0` quando o tamanho declarado estoura, leitura parcial
+  quando o stream mente, aceite de exatamente 10 MB, vazio e `Content-Length`
+  grande.

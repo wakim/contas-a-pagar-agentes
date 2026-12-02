@@ -30,7 +30,7 @@ entrega original (47 testes de backend passando, `npm run build` ok).
 | P0-2 | concluído | branch `improvement/p0-2-upload-dup` | 02/12/2026 | Checagem antes de gravar, `IntegrityError` → 409 e remoção do arquivo perdedor. |
 | P0-3 | concluído | branch `improvement/p0-3-decision-author` | 02/12/2026 | `decided_by` vem de `X-User-Name`; gestor sem nome recebe 400. |
 | P0-4 | concluído | branch `improvement/p0-4-public-config` | 02/12/2026 | `GET /api/config`; tela de decisão formata o limite vindo do backend. |
-| P0-5 | pendente | | | |
+| P0-5 | concluído | branch `improvement/p0-5-upload-limit` | 02/12/2026 | Leitura em chunks + `size`/`Content-Length`; arquivo vazio com mensagem própria. |
 | P0-6 | pendente | | | |
 | P0-7 | pendente | | | |
 | P0-8 | pendente | | | |
@@ -296,8 +296,11 @@ independentemente do header `X-User-Name`. A auditoria de `decisions` fica errad
 
 ## P0-5 — Upload lê o arquivo inteiro antes de validar o tamanho
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P0** · Esforço: **P** · Depende de: nada
+- **Executado em 02/12/2026:** `read_upload` lê em chunks de 1 MB, usa o `size` do
+  Starlette para recusar cedo e para no limite; o endpoint também rejeita um
+  `Content-Length` acima de 10 MB + folga do multipart.
 
 **Problema.** `read_upload` faz `file.file.read()` e só depois `validate_pdf`
 checa os 10 MB. Um upload grande consome memória antes de ser rejeitado.
@@ -316,15 +319,15 @@ checa os 10 MB. Um upload grande consome memória antes de ser rejeitado.
 
 **Critérios de aceite.**
 
-- [ ] Upload de 11 MB devolve 400 e não lê o arquivo inteiro.
-- [ ] Upload de 10 MB válido continua funcionando.
-- [ ] Arquivo vazio é rejeitado com mensagem em pt-BR.
+- [x] Upload de 11 MB devolve 400 e não lê o arquivo inteiro.
+- [x] Upload de 10 MB válido continua funcionando.
+- [x] Arquivo vazio é rejeitado com mensagem em pt-BR.
 
 **Testes.**
 
-- [ ] Teste unitário de `read_upload` com um `UploadFile` fake que conta bytes
+- [x] Teste unitário de `read_upload` com um `UploadFile` fake que conta bytes
       lidos.
-- [ ] Teste de API com `Content-Length` acima do limite.
+- [x] Teste de API com `Content-Length` acima do limite.
 
 ---
 

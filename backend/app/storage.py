@@ -9,6 +9,9 @@ from fastapi import UploadFile
 from app.config import settings
 
 MAX_BYTES = 10 * 1024 * 1024
+CHUNK_BYTES = 1024 * 1024
+# Folga para os campos do multipart; o limite real do PDF continua sendo MAX_BYTES.
+MAX_MULTIPART_OVERHEAD = 1024 * 1024
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -18,6 +21,8 @@ def sha256_bytes(data: bytes) -> str:
 def validate_pdf(original_filename: str, data: bytes) -> None:
     if not original_filename.lower().endswith(".pdf"):
         raise ValueError("Só é permitido enviar arquivos .pdf.")
+    if not data:
+        raise ValueError("O arquivo está vazio.")
     if not data.startswith(b"%PDF"):
         raise ValueError("O arquivo não é um PDF válido (cabeçalho %PDF ausente).")
     if len(data) > MAX_BYTES:
@@ -46,7 +51,34 @@ def pdf_path(stored_path: str) -> Path:
 
 
 def read_upload(file: UploadFile) -> bytes:
-    return file.file.read()
+    """Lê em chunks e aborta assim que passa do limite, sem carregar tudo.
+
+    O `size` do Starlette (vindo do Content-Length do multipart) permite recusar
+    cedo; o laço de chunks protege contra um tamanho declarado errado.
+    """
+    filename = file.filename or ""
+    if not filename.lower().endswith(".pdf"):
+        raise ValueError("Só é permitido enviar arquivos .pdf.")
+
+    declared = getattr(file, "size", None)
+    if declared is not None and declared > MAX_BYTES:
+        raise ValueError("O PDF é muito grande; o limite é 10 MB.")
+
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = file.file.read(CHUNK_BYTES)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > MAX_BYTES:
+            raise ValueError("O PDF é muito grande; o limite é 10 MB.")
+        chunks.append(chunk)
+
+    data = b"".join(chunks)
+    if not data:
+        raise ValueError("O arquivo está vazio.")
+    return data
 
 
 def delete_pdf(stored_path: str) -> None:

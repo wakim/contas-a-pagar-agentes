@@ -11,6 +11,7 @@ from fastapi import (
     File,
     HTTPException,
     Query,
+    Request,
     Response,
     UploadFile,
 )
@@ -102,9 +103,32 @@ def submit_bytes(
     return result
 
 
+def reject_oversized_content_length(request: Request) -> None:
+    """Rejeita cedo quando o próprio Content-Length já denuncia um PDF grande."""
+    raw = request.headers.get("content-length")
+    if not raw:
+        return
+    try:
+        declared = int(raw)
+    except ValueError:
+        return
+    if declared > storage.MAX_BYTES + storage.MAX_MULTIPART_OVERHEAD:
+        raise HTTPException(
+            status_code=400, detail="O PDF é muito grande; o limite é 10 MB."
+        )
+
+
 @router.post("", response_model=InvoiceOut, status_code=201)
-def upload_invoice(background_tasks: BackgroundTasks, file: UploadFile = File(...)):
-    content = storage.read_upload(file)
+def upload_invoice(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+):
+    reject_oversized_content_length(request)
+    try:
+        content = storage.read_upload(file)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return submit_bytes(content, file.filename or "arquivo.pdf", background_tasks)
 
 
