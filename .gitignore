@@ -1,0 +1,12 @@
+.env
+backend/storage/
+node_modules/
+.venv/
+__pycache__/
+dist/
+.output/
+.pytest_cache/
+*.pyc
+backend/.pytest_cache/
+frontend/.nvmrc.local
+.DS_Store

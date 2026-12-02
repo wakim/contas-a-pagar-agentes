@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:19
+    container_name: graph-postgres
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: invoices
+    ports:
+      - "5432:5432"
+    volumes:
+      # Postgres 18+ exige o volume na raiz /var/lib/postgresql.
+      - pgdata:/var/lib/postgresql
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d invoices"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  pgdata:

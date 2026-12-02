@@ -1,0 +1,29 @@
+[project]
+name = "backend"
+version = "0.1.0"
+description = "Contas a Pagar com agentes LangGraph"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "python-multipart",
+    "pydantic-settings",
+    "sqlalchemy",
+    "psycopg[binary,pool]",
+    "langgraph",
+    "langgraph-checkpoint-postgres",
+    "langchain-openai",
+    "pdfplumber",
+    "reportlab",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "httpx",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
