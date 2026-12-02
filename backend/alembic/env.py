@@ -19,6 +19,19 @@ config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"
 
 target_metadata = Base.metadata
 
+# As tabelas do checkpointer são criadas por PostgresSaver.setup() e não fazem
+# parte das migrações da aplicação; o autogenerate deve ignorá-las.
+IGNORED_PREFIXES = ("checkpoint",)
+IGNORED_TABLES = {"alembic_version"}
+
+
+def include_object(object, name, type_, reflected, compare_to):
+    if type_ == "table" and (
+        name in IGNORED_TABLES or name.startswith(IGNORED_PREFIXES)
+    ):
+        return False
+    return True
+
 
 def run_migrations_offline() -> None:
     context.configure(
@@ -27,6 +40,7 @@ def run_migrations_offline() -> None:
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
         compare_type=True,
+        include_object=include_object,
     )
     with context.begin_transaction():
         context.run_migrations()
@@ -43,6 +57,7 @@ def run_migrations_online() -> None:
             connection=connection,
             target_metadata=target_metadata,
             compare_type=True,
+            include_object=include_object,
         )
         with context.begin_transaction():
             context.run_migrations()
