@@ -4,8 +4,8 @@ Documento gerado a partir da revisão de código de **02/12/2026**, depois da en
 das Etapas 0–7. Ele é autocontido: uma sessão nova consegue executar qualquer item
 sem depender do histórico do chat.
 
-**Status geral:** nenhum item implementado ainda. O sistema está no estado da
-entrega original (47 testes de backend passando, `npm run build` ok).
+**Status geral:** **P0 concluído em 02/12/2026** (P0-1 a P0-8; 78 testes de
+backend passando e `npm run build` ok). P1, P2 e P3 continuam pendentes.
 
 **Como usar (agente):**
 
