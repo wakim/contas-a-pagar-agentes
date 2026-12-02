@@ -28,7 +28,7 @@ entrega original (47 testes de backend passando, `npm run build` ok).
 |---|---|---|---|---|
 | P0-1 | concluído | branch `improvement/p0-1-decision-outbox` | 02/12/2026 | Outbox de decisões com `applied_at`/`claimed_at`; recuperação reaplica por id. |
 | P0-2 | concluído | branch `improvement/p0-2-upload-dup` | 02/12/2026 | Checagem antes de gravar, `IntegrityError` → 409 e remoção do arquivo perdedor. |
-| P0-3 | pendente | | | |
+| P0-3 | concluído | branch `improvement/p0-3-decision-author` | 02/12/2026 | `decided_by` vem de `X-User-Name`; gestor sem nome recebe 400. |
 | P0-4 | pendente | | | |
 | P0-5 | pendente | | | |
 | P0-6 | pendente | | | |
@@ -79,7 +79,7 @@ Arquivos-chave:
 |---|---|---|---|
 | **P0** | P0-1 a P0-8 | Corrigir riscos de dados inconsistentes e falhas reais | Pequeno/médio |
 | **P1** | P1-1 a P1-7 | Arquitetura, observabilidade, segurança e robustez | Médio/grande |
-| **P2** | P2-1 a P2-8 | UX, acessibilidade e performance do frontend | Pequeno/médio |
+| **P2** | P2-1 a P2-9 | UX, acessibilidade e performance do frontend | Pequeno/médio |
 | **P3** | P3-1 a P3-4 | CI, testes, migrações e operação | Médio |
 
 Ordem recomendada: **P0 → P3-1/P3-2 (CI e testes) → P1-1/P1-2/P1-4 → P1-3/P1-5/
@@ -212,8 +212,11 @@ podem passar pela checagem e um deles estoura o índice `unique` como
 
 ## P0-3 — `decided_by` fixo em "Bruno"
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P0** · Esforço: **P** · Depende de: nada
+- **Executado em 02/12/2026:** `require_manager` virou dependência que devolve
+  `CurrentUser`; `decide` grava `decided_by=user.name` e o papel no payload.
+  Gestor sem `X-User-Name` recebe 400; operador continua recebendo 403.
 
 **Problema.** Toda decisão é registrada como se tivesse sido tomada por "Bruno",
 independentemente do header `X-User-Name`. A auditoria de `decisions` fica errada.
@@ -236,14 +239,14 @@ independentemente do header `X-User-Name`. A auditoria de `decisions` fica errad
 
 **Critérios de aceite.**
 
-- [ ] Decisão com `X-User-Name: Ana` grava `decided_by="Ana"`.
-- [ ] Decisão sem header de nome segue a política escolhida e está testada.
-- [ ] Operador continua recebendo 403.
+- [x] Decisão com `X-User-Name: Ana` grava `decided_by="Ana"`.
+- [x] Decisão sem header de nome segue a política escolhida e está testada.
+- [x] Operador continua recebendo 403.
 
 **Testes.**
 
-- [ ] Teste de API para dois nomes diferentes.
-- [ ] Teste do caso sem header.
+- [x] Teste de API para dois nomes diferentes.
+- [x] Teste do caso sem header.
 
 ---
 
@@ -948,6 +951,80 @@ consumir só o número.
 
 ---
 
+## P2-9 — Visualizar o payload bruto extraído pelo LLM
+
+- [ ] Implementar
+- Prioridade: **P2** · Esforço: **P** (payload atual) / **M** (histórico por tentativa) · Depende de: nada (histórico opcional depende de P1-3)
+
+**Problema.** A aba "Dados extraídos" mostra os campos formatados e a tabela de
+itens, mas não o JSON exato que o LLM devolveu. Para depurar prompt/schema,
+comparar tentativas do loop e explicar uma divergência, é preciso ver o payload
+bruto (incluindo campos nulos, nomes e tipos). Além disso, hoje só o último
+payload é mantido: `extract_invoice` sobrescreve `Invoice.extracted_data` a cada
+tentativa, então as tentativas 1 e 2 do exemplo 04 desaparecem.
+
+**Evidência.**
+
+- `backend/app/graph/nodes.py` › `extract_invoice`: a cada tentativa faz
+  `invoice.extracted_data = dumped`. O evento `extract_invoice` guarda `attempt` e
+  `previous_errors`, mas não o payload.
+- `backend/app/models.py` › `Invoice.extracted_data` (JSONB) guarda só o último
+  resultado.
+- `frontend/src/routes/notas/$invoiceId.tsx` › aba "Dados extraídos": renderiza
+  campos/itens, sem JSON bruto.
+- `frontend/src/routes/admin/$invoiceId.tsx` › revisão manual: usa
+  `pending_action.extracted`, mas não mostra o payload pendente.
+
+**Proposta.**
+
+1. **MVP (só frontend, sem mudar schema):** adicionar uma seção "Payload bruto" na
+   aba "Dados extraídos" (ou uma subaba), com
+   `JSON.stringify(invoice.extracted_data, null, 2)` em `<pre>`, botão "Copiar" e
+   "Baixar .json". Estado vazio quando não houver extração. Reaproveitar o mesmo
+   componente na revisão manual para exibir `pending_action.extracted`.
+2. **Histórico por tentativa (backend, recomendado):** persistir cada tentativa.
+   Opções:
+   - gravar o payload no `data` do evento `extract_invoice`
+     (`{"attempt": n, "payload": dumped, "errors": errors}`), ou
+   - criar `invoice_extractions` (`id`, `invoice_id`, `attempt`, `payload` JSONB,
+     `validation_errors` JSONB, `created_at`).
+   A UI mostra "Tentativa 1/2/3" com o JSON e os erros de validação de cada uma,
+   destacando a que passou. Limitar/truncar payloads muito grandes.
+3. **Metadados (opcional, junto com P1-3):** exibir modelo, duração e tokens ao
+   lado do payload, para correlacionar com o evento `llm`.
+4. **Privacidade:** o payload contém dados do fornecedor; manter o acesso
+   restrito ao mesmo público da nota e não despejar o JSON em logs públicos.
+
+**Critérios de aceite.**
+
+- [ ] Na nota, o JSON exibido é idêntico ao `extracted_data` retornado pela API.
+- [ ] Botões de copiar/baixar funcionam e não alteram a nota.
+- [ ] Nota sem extração mostra um estado vazio explicativo.
+- [ ] (Se histórico) o exemplo 04 mostra as 3 tentativas, com os erros de
+      validação de cada uma.
+- [ ] (Se histórico) o payload da tentativa que falhou continua disponível depois
+      da correção manual.
+- [ ] Nenhum segredo/chave aparece e o tamanho exibido é tratado.
+
+**Testes.**
+
+- [ ] Teste de contrato: `extracted_data` continua estável na API.
+- [ ] (Se histórico) teste de que cada tentativa gera registro/evento com payload
+      e erros.
+- [ ] Verificação manual no navegador: exemplo 01 (2 tentativas) e 04 (3 tentativas).
+- [ ] Teste de frontend (se houver infra) para o estado vazio e o JSON.
+
+**Riscos/observações.**
+
+- Guardar payload por tentativa aumenta o volume; definir retenção e limitar a
+  3–5 tentativas.
+- Se o payload for para o `data` do evento, a timeline fica pesada; prefira um
+  endpoint dedicado (`GET /api/invoices/{id}/extractions`) a inflar
+  `/api/invoices/{id}`.
+- O JSON pode conter dados pessoais; seguir a política de P1-5.
+
+---
+
 # P3 — Processo, testes e operação
 
 ## P3-1 — CI no GitHub Actions
@@ -1069,7 +1146,7 @@ Itens para praticar loop/graph engineering depois do backlog:
 | **B** | P3-1, P3-2 (parte) | CI verde; testes de caminho do grafo e de concorrência |
 | **C** | P1-1, P1-2, P1-4 | Enums/transições, índices/paginação, idempotência explícita |
 | **D** | P1-3, P1-5, P1-6, P1-7 | Observabilidade, segurança, robustez de PDF/LLM, regras de negócio |
-| **E** | P2-1 a P2-8 | UX, acessibilidade, performance do frontend |
+| **E** | P2-1 a P2-9 | UX, acessibilidade, performance do frontend |
 | **F** | P3-3, P3-4, ideias | Migrações, worker e experimentos |
 
 Sugestão: uma sessão por linha, com PRs pequenos. Se a sessão for curta, divida A

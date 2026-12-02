@@ -234,3 +234,16 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
 - Testes em `tests/test_upload_duplicates.py`: reenvio (contagem de arquivos e
   acesso ao PDF), corrida simulada com `IntegrityError` e dois uploads em threads
   com barreira antes da consulta.
+
+### P0-3 — Autor da decisão
+
+- `require_manager` agora depende de `current_user` e devolve um `CurrentUser`
+  (`name` e `role`). A ordem das checagens é: papel primeiro (operador → 403),
+  depois nome (gestor sem `X-User-Name` → 400). Escolhi 400 em vez de
+  "desconhecido" porque uma decisão sem autor invalida a auditoria.
+- `decide` grava `decisions.decided_by = user.name` e inclui `decided_by` e
+  `decided_by_role` no `payload` da decisão (e, portanto, no `human_decision` do
+  grafo). O frontend já enviava o nome; os scripts `smoke.sh`/`smoke.ps1` foram
+  ajustados para enviar `X-User-Name: Bruno`.
+- Testes em `tests/test_decision_audit.py`: dois nomes distintos, gestor sem nome
+  (400, sem decisão) e operador com nome (403).

@@ -34,7 +34,7 @@ CODE=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
 [ "$CODE" = "403" ] || { echo "   esperado 403, veio $CODE" >&2; exit 1; }
 
 echo "5) aprovar como gestor"
-curl -fsS -X POST -H 'X-User-Role: manager' -H 'Content-Type: application/json' \
+curl -fsS -X POST -H 'X-User-Name: Bruno' -H 'X-User-Role: manager' -H 'Content-Type: application/json' \
   -d '{"action":"approve","comment":"Aprovado no smoke test"}' \
   "$API/api/admin/invoices/$ID/decision" >/dev/null
 

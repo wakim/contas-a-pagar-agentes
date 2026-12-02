@@ -7,7 +7,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy import select
 
 from app import events
-from app.api.deps import require_manager
+from app.api.deps import CurrentUser, require_manager
 from app.db import SessionLocal
 from app.graph import runner
 from app.llm.schemas import InvoiceExtraction
@@ -38,11 +38,12 @@ def queue():
         return [invoice_out(i) for i in invoices]
 
 
-@router.post("/invoices/{invoice_id}/decision", dependencies=[Depends(require_manager)])
+@router.post("/invoices/{invoice_id}/decision")
 def decide(
     invoice_id: uuid.UUID,
     payload: DecisionRequest,
     background_tasks: BackgroundTasks,
+    user: CurrentUser = Depends(require_manager),
 ):
     with SessionLocal() as session:
         invoice = session.scalar(
@@ -80,6 +81,8 @@ def decide(
         resume = {
             "action": payload.action,
             "comment": payload.comment,
+            "decided_by": user.name,
+            "decided_by_role": user.role,
         }
         if payload.email:
             resume["email"] = payload.email
@@ -92,7 +95,7 @@ def decide(
                 id=decision_id,
                 invoice_id=invoice_id,
                 action=payload.action,
-                decided_by="Bruno",
+                decided_by=user.name,
                 comment=payload.comment,
                 payload=resume,
                 created_at=datetime.now(timezone.utc),

@@ -40,7 +40,7 @@ $r = Request POST "/api/admin/invoices/$id/decision" @{ 'X-User-Role' = 'operato
 if ($r.StatusCode -ne 403) { throw "esperado 403, veio $($r.StatusCode)" }
 
 Write-Host '5) aprovar como gestor'
-$r = Request POST "/api/admin/invoices/$id/decision" @{ 'X-User-Role' = 'manager' } '{"action":"approve","comment":"Aprovado no smoke test"}'
+$r = Request POST "/api/admin/invoices/$id/decision" @{ 'X-User-Name' = 'Bruno'; 'X-User-Role' = 'manager' } '{"action":"approve","comment":"Aprovado no smoke test"}'
 if ($r.StatusCode -ne 200) { throw "falha ao aprovar: $($r.Content)" }
 
 Write-Host '6) esperar SCHEDULED'
