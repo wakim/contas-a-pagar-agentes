@@ -221,3 +221,16 @@ Registro de escolhas feitas durante a implementação. Atualizado ao longo das e
 - Novos testes em `tests/test_decision_outbox.py`: recuperação após `decide` sem
   `resume_run`, aplicação única da decisão e retomada sem decisão pendente
   devolvendo a nota para `WAITING_APPROVAL`.
+
+### P0-2 — Upload duplicado e corrida de `sha256`
+
+- A gravação do PDF foi separada em `validate_pdf`, `sha256_bytes` e `write_pdf`.
+  `submit_bytes` valida, calcula o hash e consulta o banco **antes** de escrever;
+  assim, um 409 comum não cria arquivo.
+- A corrida entre dois uploads iguais ainda pode passar pela checagem: o índice
+  único de `Invoice.sha256` decide o vencedor. O perdedor captura `IntegrityError`,
+  apaga o próprio PDF e devolve 409 com o `invoice_id` do vencedor — nunca 500 e
+  nunca arquivo órfão.
+- Testes em `tests/test_upload_duplicates.py`: reenvio (contagem de arquivos e
+  acesso ao PDF), corrida simulada com `IntegrityError` e dois uploads em threads
+  com barreira antes da consulta.

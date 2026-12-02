@@ -24,13 +24,16 @@ def validate_pdf(original_filename: str, data: bytes) -> None:
         raise ValueError("O PDF é muito grande; o limite é 10 MB.")
 
 
-def save_pdf(original_filename: str, data: bytes) -> tuple[str, str]:
-    """Devolve (stored_path relativo, sha256)."""
-    validate_pdf(original_filename, data)
+def write_pdf(data: bytes) -> str:
+    """Grava o PDF com nome uuid e devolve o caminho relativo.
+
+    Chamado só depois de `validate_pdf` e da checagem de duplicado, para não
+    deixar arquivo órfão no disco quando o upload for recusado.
+    """
     stored = f"{uuid.uuid4()}.pdf"
     settings.storage_path.mkdir(parents=True, exist_ok=True)
     (settings.storage_path / stored).write_bytes(data)
-    return stored, sha256_bytes(data)
+    return stored
 
 
 def pdf_path(stored_path: str) -> Path:

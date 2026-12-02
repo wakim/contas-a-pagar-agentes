@@ -16,6 +16,7 @@ from fastapi import (
 )
 from fastapi.responses import FileResponse
 from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import events, storage
@@ -35,49 +36,67 @@ from app.serialize import invoice_detail, invoice_out
 router = APIRouter(prefix="/api/invoices", tags=["invoices"])
 
 
+def _duplicate_detail(invoice_id: uuid.UUID | None) -> dict:
+    return {
+        "message": "Este PDF já foi enviado.",
+        "invoice_id": str(invoice_id) if invoice_id else None,
+    }
+
+
 def submit_bytes(
     content: bytes,
     original_filename: str,
     background_tasks: BackgroundTasks,
 ) -> InvoiceOut:
-    """Função compartilhada com /api/samples/{name}/submit."""
+    """Função compartilhada com /api/samples/{name}/submit.
+
+    Ordem: validar → hash → consultar duplicado → gravar o arquivo → inserir.
+    Se dois uploads do mesmo PDF correrem juntos, o índice único de `sha256`
+    barra o segundo; ele apaga o próprio arquivo e devolve 409 (nunca 500).
+    """
     try:
-        stored_path, sha = storage.save_pdf(original_filename, content)
+        storage.validate_pdf(original_filename, content)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    sha = storage.sha256_bytes(content)
 
     with SessionLocal() as session:
         existing = session.scalar(select(Invoice).where(Invoice.sha256 == sha))
         if existing:
-            raise HTTPException(
-                status_code=409,
-                detail={
-                    "message": "Este PDF já foi enviado.",
-                    "invoice_id": str(existing.id),
-                },
+            raise HTTPException(status_code=409, detail=_duplicate_detail(existing.id))
+
+    stored_path = storage.write_pdf(content)
+    try:
+        with SessionLocal() as session:
+            now = datetime.now(timezone.utc)
+            invoice = Invoice(
+                id=uuid.uuid4(),
+                original_filename=original_filename,
+                stored_path=stored_path,
+                sha256=sha,
+                status="RECEIVED",
+                created_at=now,
+                updated_at=now,
             )
-        now = datetime.now(timezone.utc)
-        invoice = Invoice(
-            id=uuid.uuid4(),
-            original_filename=original_filename,
-            stored_path=stored_path,
-            sha256=sha,
-            status="RECEIVED",
-            created_at=now,
-            updated_at=now,
-        )
-        session.add(invoice)
-        session.flush()
-        events.log(
-            invoice.id,
-            "api",
-            "info",
-            f"Arquivo recebido: {original_filename}.",
-            session=session,
-        )
-        session.commit()
-        result = invoice_out(invoice)
-        invoice_id = str(invoice.id)
+            session.add(invoice)
+            session.flush()  # dispara o unique de sha256 antes de qualquer evento
+            events.log(
+                invoice.id,
+                "api",
+                "info",
+                f"Arquivo recebido: {original_filename}.",
+                session=session,
+            )
+            result = invoice_out(invoice)
+            invoice_id = str(invoice.id)
+    except IntegrityError as exc:
+        # Corrida: outro upload do mesmo PDF venceu. Não deixa PDF órfão.
+        storage.delete_pdf(stored_path)
+        with SessionLocal() as session:
+            winner = session.scalar(select(Invoice).where(Invoice.sha256 == sha))
+        raise HTTPException(
+            status_code=409, detail=_duplicate_detail(winner.id if winner else None)
+        ) from exc
 
     background_tasks.add_task(runner.start_run, invoice_id)
     return result

@@ -27,7 +27,7 @@ entrega original (47 testes de backend passando, `npm run build` ok).
 | Item | Status | PR/commit | Data | Observação |
 |---|---|---|---|---|
 | P0-1 | concluído | branch `improvement/p0-1-decision-outbox` | 02/12/2026 | Outbox de decisões com `applied_at`/`claimed_at`; recuperação reaplica por id. |
-| P0-2 | pendente | | | |
+| P0-2 | concluído | branch `improvement/p0-2-upload-dup` | 02/12/2026 | Checagem antes de gravar, `IntegrityError` → 409 e remoção do arquivo perdedor. |
 | P0-3 | pendente | | | |
 | P0-4 | pendente | | | |
 | P0-5 | pendente | | | |
@@ -165,8 +165,11 @@ em vez de retomar com a decisão.
 
 ## P0-2 — Upload duplicado: evitar PDF órfão e corrida de `sha256`
 
-- [ ] Implementar
+- [x] Implementar
 - Prioridade: **P0** · Esforço: **P** · Depende de: nada
+- **Executado em 02/12/2026:** `storage.py` foi dividido em `validate_pdf`,
+  `sha256_bytes` e `write_pdf`; `submit_bytes` checa o banco antes de gravar e
+  captura `IntegrityError` da corrida, apagando o arquivo perdedor.
 
 **Problema.** O upload grava o PDF em disco antes de checar se o `sha256` já
 existe. Em um 409, o arquivo fica órfão. Dois uploads simultâneos do mesmo PDF
@@ -193,17 +196,17 @@ podem passar pela checagem e um deles estoura o índice `unique` como
 
 **Critérios de aceite.**
 
-- [ ] Reenviar o mesmo PDF devolve 409 e **não** deixa arquivo novo em
+- [x] Reenviar o mesmo PDF devolve 409 e **não** deixa arquivo novo em
       `backend/storage/invoices/`.
-- [ ] Dois uploads concorrentes do mesmo PDF resultam em um 201 e um 409 (nunca
+- [x] Dois uploads concorrentes do mesmo PDF resultam em um 201 e um 409 (nunca
       500) e em exatamente um arquivo.
-- [ ] O PDF válido continua acessível em `GET /api/invoices/{id}/file`.
+- [x] O PDF válido continua acessível em `GET /api/invoices/{id}/file`.
 
 **Testes.**
 
-- [ ] Teste de API: upload, contagem de arquivos, reenvio, contagem de novo.
-- [ ] Teste de concorrência com duas threads/sessões e o mesmo conteúdo.
-- [ ] Teste de `IntegrityError` simulado (monkeypatch no commit) para garantir 409.
+- [x] Teste de API: upload, contagem de arquivos, reenvio, contagem de novo.
+- [x] Teste de concorrência com duas threads/sessões e o mesmo conteúdo.
+- [x] Teste de `IntegrityError` simulado (monkeypatch no commit) para garantir 409.
 
 ---
 
